@@ -3,7 +3,42 @@
     <head><meta name="generator" content="Hexo 3.9.0">
         <title>我的足迹</title>
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-        <style type="text/css">body{margin:0;padding:0;overflow:hidden;font-family:'Segoe UI',Helvetica,Arial,Sans-Serif}</style>
+        <style type="text/css">body{margin:0;padding:0;overflow:hidden;font-family:'Segoe UI',Helvetica,Arial,Sans-Serif}
+		/* 必应地图免费 Key 停用后，控件会在运行时注入凭据错误提示条；无法通过 Key 消除，这里直接隐藏 */
+		div[style*="248, 247, 245"], div[style*="248,247,245"] { display: none !important; }</style>
+		<script type="text/javascript">
+		/* 上面的提示条是必应控件异步注入的（并非写死在本文件），用 MutationObserver 把它从 DOM 中移除；仅做这一件事 */
+		(function () {
+			var RE_STYLE = /248,\s*247,\s*245/;
+			var RE_TEXT = /The specified credentials are invalid|free developer account/i;
+			function isBanner(d) {
+				if (!d || d.nodeType !== 1 || d.tagName !== 'DIV') return false;
+				if (RE_STYLE.test(d.getAttribute('style') || '')) return true;
+				var t = d.textContent || '';
+				return t.length < 220 && RE_TEXT.test(t) && !d.querySelector('canvas, img, svg');
+			}
+			function kill(d) { if (isBanner(d) && d.parentNode) d.parentNode.removeChild(d); }
+			function scan(root) {
+				var list = (root || document).querySelectorAll('div[style]');
+				for (var i = 0; i < list.length; i++) kill(list[i]);
+			}
+			function start() {
+				scan(document);
+				new MutationObserver(function (recs) {
+					for (var i = 0; i < recs.length; i++) {
+						var ns = recs[i].addedNodes;
+						for (var j = 0; j < ns.length; j++) {
+							if (ns[j].nodeType !== 1) continue;
+							kill(ns[j]);
+							scan(ns[j]);
+						}
+					}
+				}).observe(document.documentElement, { childList: true, subtree: true });
+			}
+			if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+			else start();
+		})();
+		</script>
 		<script type="text/javascript" src="data.js"></script>
 		<script type="text/javascript" src="areas_boundary.js"></script>
     </head>
