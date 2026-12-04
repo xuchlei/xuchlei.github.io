@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>M3U8 播放器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234c8eff'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --text:#e8eaee; --muted:#8b93a4; --accent:#4c8eff; --accent2:#2f6fe0;
+    --ok:#3ecf8e; --warn:#f5a524; --err:#ef4b5b; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:20px 16px 48px;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  header{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .logo{
+    width:34px;height:34px;border-radius:9px;flex:0 0 auto;
+    background:linear-gradient(135deg,#4c8eff,#2b4ecf);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 14px rgba(76,142,255,.35);
+  }
+  .logo svg{width:16px;height:16px;fill:#fff;margin-left:2px}
+  h1{font-size:17px;font-weight:600;margin:0;letter-spacing:.2px}
+  h1 span{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px}
+
+  .bar{display:flex;gap:10px;margin-bottom:14px}
+  .bar input{
+    flex:1 1 auto;min-width:0;
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    color:var(--text);padding:12px 14px;font-size:14px;outline:none;
+    transition:border-color .15s, box-shadow .15s;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .bar input::placeholder{color:#5c6373;font-family:inherit}
+  .bar input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,142,255,.15)}
+
+  button{
+    background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:10px 16px;font-size:14px;cursor:pointer;
+    transition:background .15s,border-color .15s,transform .06s;
+    font-family:inherit;white-space:nowrap;
+  }
+  button:hover{background:#252a35;border-color:#3a4150}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{
+    background:linear-gradient(180deg,#5a98ff,#2f6fe0);border-color:#3f7ce8;
+    color:#fff;font-weight:500;box-shadow:0 4px 14px rgba(76,142,255,.28);
+  }
+  button.primary:hover{background:linear-gradient(180deg,#6ba4ff,#3a7aeb)}
+
+  .alert{
+    border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;
+    font-size:13.5px;line-height:1.6;border:1px solid;
+  }
+  .alert.err{background:rgba(239,75,91,.10);border-color:rgba(239,75,91,.35);color:#ffb9c0}
+  .alert.warn{background:rgba(245,165,36,.10);border-color:rgba(245,165,36,.32);color:#ffd79a}
+  .alert b{color:#fff;font-weight:600}
+  .alert code{
+    background:rgba(255,255,255,.08);padding:1px 5px;border-radius:4px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;
+  }
+  .alert ul{margin:8px 0 0;padding-left:20px}
+  .alert li{margin:3px 0}
+
+  .stage{
+    position:relative;background:#000;border-radius:14px;overflow:hidden;
+    border:1px solid var(--line);
+    box-shadow:0 18px 50px -20px rgba(0,0,0,.9);
+  }
+  .stage::before{content:"";display:block;padding-top:56.25%}
+  .stage video{position:absolute;inset:0;width:100%;height:100%;display:block;background:#000}
+  .hint{
+    position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;
+    align-items:center;justify-content:center;color:#5f6675;font-size:14px;
+    text-align:center;padding:24px;pointer-events:none;
+  }
+  .hint[hidden]{display:none}
+  .hint svg{width:52px;height:52px;fill:#2c323d}
+  .hint .demo{pointer-events:auto;margin-top:2px}
+
+  .tools{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:var(--panel);border:1px solid var(--line);border-top:none;
+    border-radius:0 0 14px 14px;padding:10px 12px;margin-top:-14px;
+    padding-top:22px;
+  }
+  .group{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+  select{
+    background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:8px;padding:7px 10px;font-size:13px;outline:none;font-family:inherit;
+    cursor:pointer;
+  }
+  select:focus{border-color:var(--accent)}
+  .tools button{padding:7px 12px;font-size:13px;border-radius:8px}
+  .stats{
+    margin-left:auto;font-size:12px;color:var(--muted);
+    font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;max-width:100%;
+  }
+
+  footer{margin-top:26px;color:#4d5461;font-size:12px;line-height:1.8;border-top:1px solid var(--line);padding-top:14px}
+  footer b{color:#6b7280;font-weight:500}
+  kbd{
+    background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;
+    border-radius:5px;padding:1px 6px;font-size:11px;font-family:inherit;color:#a9b1c1;
+  }
+  @media (max-width:560px){
+    body{padding:14px 12px 40px}
+    .bar{flex-direction:column}
+    .bar button{width:100%}
+    .stats{margin-left:0;width:100%}
+    .hint{font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo"><svg viewbox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div>
+    <h1>M3U8 播放器<span>HLS 直播 / 点播</span></h1>
+  </header>
+
+  <form class="bar" id="loadForm" autocomplete="off">
+    <input id="urlInput" type="text" inputmode="url" spellcheck="false" placeholder="粘贴 m3u8 地址，例如 https://example.com/live/index.m3u8">
+    <button type="submit" class="primary">播放</button>
+  </form>
+
+  <div class="alert" id="alertBox" hidden></div>
+
+  <div class="stage">
+    <video id="video" playsinline controls preload="metadata"></video>
+    <div class="hint" id="hint">
+      <svg viewbox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      <div>粘贴 m3u8 地址后点「播放」，或先试试示例流</div>
+      <button type="button" class="demo" id="btnDemo">加载示例流</button>
+    </div>
+  </div>
+
+  <div class="tools">
+    <div class="group">画质
+      <select id="quality" disabled><option value="-1">自动</option></select>
+    </div>
+    <div class="group">倍速
+      <select id="speed">
+        <option value="0.5">0.5×</option>
+        <option value="0.75">0.75×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+      </select>
+    </div>
+    <button type="button" id="btnPip">画中画</button>
+    <button type="button" id="btnSnap">截图</button>
+    <button type="button" id="btnFull">全屏</button>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <footer>
+    <b>快捷键</b>　<kbd>空格</kbd> 播放/暂停　<kbd>←</kbd><kbd>→</kbd> 快退/快进 5 秒　<kbd>↑</kbd><kbd>↓</kbd> 音量　<kbd>F</kbd> 全屏　<kbd>M</kbd> 静音<br>
+    <b>说明</b>　页面不记录播放历史，也不在本地保存任何数据，刷新即清空。跨域受限或需要 Referer / Cookie 的源无法播放，这是源的策略，不是播放器的问题。
+  </footer>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $('video'), hint = $('hint'), stage = video.parentNode;
+  var alertBox = $('alertBox'), urlInput = $('urlInput'), loadForm = $('loadForm');
+  var qSel = $('quality'), sSel = $('speed'), statsEl = $('stats');
+
+  var DEMO = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+
+  var hls = null;
+  var curUrl = '';
+  var netRetry = 0, medRetry = 0;
+  var statTimer = null;
+
+  /* ---------- 提示 ---------- */
+  function showAlert(kind, html) {
+    alertBox.className = 'alert ' + kind;
+    alertBox.innerHTML = html;
+    alertBox.hidden = false;
+  }
+  function hideAlert() { alertBox.hidden = true; }
+
+  function hintText() {
+    if (hls && hls.levels && hls.currentLevel >= 0) {
+      var lv = hls.levels[hls.currentLevel];
+      if (lv && lv.width) return lv.width + '×' + lv.height;
+    }
+    if (video.videoWidth) return video.videoWidth + '×' + video.videoHeight;
+    return '';
+  }
+
+  function fmtTime(s) {
+    if (!isFinite(s) || s < 0) return '0:00';
+    s = Math.floor(s);
+    var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return h > 0 ? h + ':' + p(m) + ':' + p(sec) : m + ':' + p(sec);
+  }
+
+  function startStats() {
+    stopStats();
+    statTimer = setInterval(function () {
+      if (!video.src && !hls) { statsEl.textContent = ''; return; }
+      var parts = [];
+      var res = hintText();
+      if (res) parts.push(res);
+      if (hls && hls.currentLevel >= 0 && hls.levels[hls.currentLevel]) {
+        var br = hls.levels[hls.currentLevel].bitrate;
+        if (br) parts.push(Math.round(br / 1000) + ' kbps');
+      }
+      if (video.buffered && video.buffered.length) {
+        var last = video.buffered.end(video.buffered.length - 1);
+        var ahead = Math.max(0, last - video.currentTime);
+        parts.push('缓冲 ' + ahead.toFixed(1) + 's');
+      }
+      if (isFinite(video.duration)) {
+        parts.push(fmtTime(video.currentTime) + ' / ' + fmtTime(video.duration));
+      } else if (video.currentTime) {
+        parts.push('直播 ' + fmtTime(video.currentTime));
+      }
+      statsEl.textContent = parts.join('　·　');
+    }, 800);
+  }
+  function stopStats() { if (statTimer) { clearInterval(statTimer); statTimer = null; } }
+
+  /* ---------- 画质 ---------- */
+  function fillQuality(levels) {
+    qSel.innerHTML = '';
+    var opt = document.createElement('option');
+    opt.value = '-1'; opt.textContent = '自动';
+    qSel.appendChild(opt);
+    (levels || []).forEach(function (lv, i) {
+      var o = document.createElement('option');
+      o.value = String(i);
+      var name = lv.height ? lv.height + 'p' : (lv.width ? lv.width + 'px' : '轨道 ' + (i + 1));
+      if (lv.bitrate) name += '（' + Math.round(lv.bitrate / 1000) + 'k）';
+      o.textContent = name;
+      qSel.appendChild(o);
+    });
+    qSel.disabled = !levels || levels.length < 2;
+    qSel.value = '-1';
+  }
+
+  qSel.addEventListener('change', function () {
+    if (!hls) return;
+    var v = parseInt(qSel.value, 10);
+    hls.currentLevel = v;
+  });
+
+  sSel.addEventListener('change', function () {
+    video.playbackRate = parseFloat(sSel.value) || 1;
+  });
+
+  /* ---------- 播放 ---------- */
+  function teardown() {
+    stopStats();
+    if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+    try { video.pause(); } catch (e) {}
+    video.removeAttribute('src');
+    try { video.load(); } catch (e) {}
+    qSel.innerHTML = '<option value="-1">自动</option>';
+    qSel.disabled = true;
+    sSel.value = '1';
+    video.playbackRate = 1;
+    statsEl.textContent = '';
+  }
+
+  function fail(tag, detail, code) {
+    var msg = '播放失败：<b>' + tag + '</b>';
+    if (detail) msg += '　<code>' + detail + '</code>';
+    if (code) msg += '　HTTP <code>' + code + '</code>';
+    msg += '<ul>' +
+      '<li><b>地址本身打不开</b>：在浏览器新标签页直接访问这个 m3u8 地址，如果也打不开，就是源的问题。</li>' +
+      '<li><b>跨域被拦</b>：服务器必须返回 <code>Access-Control-Allow-Origin</code>。不返回的话浏览器不让读，前端无解，需要源站放行或用同源代理。</li>' +
+      '<li><b>需要 Referer / Cookie</b>：鉴权类的源通常这样，静态页拿不到，只能在同域代理或后端转发。</li>' +
+      '<li><b>混合内容</b>：GitHub Pages 是 https，m3u8 也必须是 https，http 会被浏览器直接拦截。</li>' +
+      '<li><b>文件不存在</b>：确认 m3u8 和分片都是可访问的相对路径。</li>' +
+      '</ul>';
+    showAlert('err', msg);
+  }
+
+  function onHlsError(evt, data) {
+    if (!data || !data.fatal) return;
+
+    if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+      if (netRetry < 2) {
+        netRetry++;
+        showAlert('warn', '网络请求失败，正在重试（第 ' + netRetry + '/2 次）…　<code>' + data.details + '</code>');
+        setTimeout(function () { try { hls.startLoad(); } catch (e) {} }, 1500);
+        return;
+      }
+      fail('无法加载列表或分片', data.details, data.response && data.response.code);
+    } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+      if (medRetry < 2) {
+        medRetry++;
+        showAlert('warn', '解码出错，正在尝试恢复…　<code>' + data.details + '</code>');
+        try { hls.recoverMediaError(); } catch (e) { fail('解码错误', data.details); }
+        return;
+      }
+      fail('解码错误（编码可能不被浏览器支持）', data.details);
+    } else {
+      fail('播放器内部错误', data.details);
+    }
+  }
+
+  function load(url, opts) {
+    url = String(url || '').trim();
+    if (!url) { showAlert('warn', '先粘贴一个 m3u8 地址。'); return; }
+
+    if (!/^https?:\/\//i.test(url) && !/^blob:/i.test(url)) {
+      showAlert('warn', '地址要以 <code>http://</code> 或 <code>https://</code> 开头。');
+      return;
+    }
+    if (location.protocol === 'https:' && /^http:\/\//i.test(url)) {
+      showAlert('err', '当前页面是 <b>https</b>，浏览器会拦截 <code>http://</code> 的视频地址（混合内容）。' +
+        '换成 https 的源，或者把页面在本机用 http 打开。');
+      return;
+    }
+
+    hideAlert();
+    teardown();
+    curUrl = url;
+    urlInput.value = url;
+    hint.hidden = true;
+    netRetry = 0; medRetry = 0;
+
+    var H = window.Hls;
+
+    if (H && H.isSupported()) {
+      hls = new H({
+        enableWorker: true,
+        lowLatencyMode: true,
+        backBufferLength: 90,
+        maxBufferLength: 30
+      });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+
+      hls.on(H.Events.MANIFEST_PARSED, function (e, data) {
+        fillQuality(data.levels);
+        startStats();
+        video.play().catch(function () {});
+      });
+
+      hls.on(H.Events.ERROR, onHlsError);
+
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      // Safari / iOS 原生
+      video.src = url;
+      qSel.disabled = true;
+      video.addEventListener('loadedmetadata', function () {
+        startStats();
+        video.play().catch(function () {});
+      }, { once: true });
+      video.addEventListener('error', function () {
+        fail('原生播放器加载失败', 'src 无法解析');
+      }, { once: true });
+
+    } else {
+      showAlert('err', '这个浏览器既没有 MSE 也不原生支持 HLS。请换新版 Chrome / Edge / Firefox，或 Safari。');
+      hint.hidden = false;
+    }
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  loadForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    load(urlInput.value);
+  });
+
+  $('btnDemo').addEventListener('click', function () { load(DEMO); });
+
+  $('btnPip').addEventListener('click', function () {
+    if (!document.pictureInPictureEnabled) {
+      showAlert('warn', '这个浏览器不支持画中画（iOS 的 Safari 不支持）。');
+      return;
+    }
+    if (document.pictureInPictureElement) {
+      document.exitPictureInPicture().catch(function () {});
+    } else {
+      video.requestPictureInPicture().catch(function (e) {
+        showAlert('warn', '进入画中画失败：' + (e && e.message ? e.message : '未知原因'));
+      });
+    }
+  });
+
+  $('btnSnap').addEventListener('click', function () {
+    if (!video.videoWidth) { showAlert('warn', '还没有画面可截。'); return; }
+    try {
+      var c = document.createElement('canvas');
+      c.width = video.videoWidth;
+      c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) {
+        if (!blob) { showAlert('warn', '截图失败。'); return; }
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'snapshot_' + Date.now() + '.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      }, 'image/png');
+    } catch (e) {
+      showAlert('warn', '这张画面受跨域保护，无法截图。用 hls.js 通道播放时一般可以截。');
+    }
+  });
+
+  $('btnFull').addEventListener('click', function () {
+    var el = stage;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(function () {});
+    } else if (el.requestFullscreen) {
+      el.requestFullscreen().catch(function () {});
+    } else if (video.webkitEnterFullscreen) {
+      video.webkitEnterFullscreen();
+    } else {
+      showAlert('warn', '这个浏览器不支持全屏。');
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+
+    switch (e.key) {
+      case ' ':
+      case 'k':
+        e.preventDefault();
+        if (video.paused) video.play().catch(function () {}); else video.pause();
+        break;
+      case 'ArrowLeft':
+        e.preventDefault(); video.currentTime = Math.max(0, video.currentTime - 5); break;
+      case 'ArrowRight':
+        e.preventDefault();
+        if (isFinite(video.duration)) video.currentTime = Math.min(video.duration, video.currentTime + 5);
+        else video.currentTime += 5;
+        break;
+      case 'ArrowUp':
+        e.preventDefault(); video.volume = Math.min(1, video.volume + 0.1); break;
+      case 'ArrowDown':
+        e.preventDefault(); video.volume = Math.max(0, video.volume - 0.1); break;
+      case 'm': case 'M':
+        video.muted = !video.muted; break;
+      case 'f': case 'F':
+        $('btnFull').click(); break;
+      default: break;
+    }
+  });
+
+  video.addEventListener('click', function () {
+    if (curUrl) hint.hidden = true;
+  });
+
+  /* ---------- 启动 ---------- */
+  var q = new URLSearchParams(location.search);
+  var fromQuery = q.get('u') || q.get('url');
+  if (fromQuery) load(fromQuery);
+
+  if (!window.Hls) {
+    showAlert('warn', '没能从 CDN 载入 hls.js，Chrome / Edge / Firefox 下会播不了。检查网络或换一个 CDN 地址；Safari 不受影响。');
+  }
+})();
+</script>
+</body>
+</html>

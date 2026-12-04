@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeepSeek 官网背景特效提取 · WebGL 流体星云 + 交互点阵</title>
+<style>
+  :root {
+    --nebula-c1: #8AA3D6;   /* 星云主色：浅蓝紫 */
+    --nebula-c2: #FFFFFF;   /* 星云第二色：白 */
+    --nebula-c3: #FFFFFF;   /* 星云第三色：白 */
+    --dot-color: 60, 100, 160;  /* 点阵颜色 RGB */
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #fafafa;
+    color: #1f2937;
+    overflow-x: hidden;
+  }
+
+  /* ============ Hero 区域（复刻 DeepSeek 首页结构） ============ */
+  .hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: min(100vh, 1020px);
+    overflow: hidden;
+    /* 特效 3：主背景渐变 —— 顶部浅蓝到底部透明 */
+    background: linear-gradient(180deg, #9cc1e7 0%, rgba(250, 250, 250, 0) 100%);
+  }
+
+  /* ============ 特效 1：WebGL 流体星云层（z-0） ============ */
+  .nebula-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    /* 特效 4：渐变遮罩 —— 让星云在底部淡出 */
+    mask: linear-gradient(#000000fc 0%, #000000e8 8.98%, transparent 100%);
+    -webkit-mask: linear-gradient(#000000fc 0%, #000000e8 8.98%, transparent 100%);
+  }
+  .nebula-layer canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+  }
+
+  /* ============ 特效 2：交互式点阵层（z-5，仅桌面） ============ */
+  .dots-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: none;             /* 移动端隐藏，等价 hidden md:block */
+    mask: linear-gradient(#000000fc 0%, #000000e8 8.98%, transparent 100%);
+    -webkit-mask: linear-gradient(#000000fc 0%, #000000e8 8.98%, transparent 100%);
+  }
+  @media (min-width: 768px) { .dots-layer { display: block; } }
+  .dots-layer canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: transparent;
+  }
+
+  /* ============ 前景内容 ============ */
+  .hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 24px;
+    pointer-events: none;   /* 让鼠标事件穿透到背景层，不遮挡交互 */
+  }
+  .hero-content h1 {
+    font-size: clamp(36px, 7vw, 72px);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #2b3a55;
+    opacity: 0.92;
+    text-shadow: 0 1px 2px rgba(255,255,255,.4);
+  }
+  .hero-content p {
+    margin-top: 16px;
+    font-size: 15px;
+    color: #5b6b85;
+  }
+
+  /* ============ 控制面板 ============ */
+  .panel {
+    position: fixed;
+    top: 16px; right: 16px;
+    z-index: 100;
+    background: rgba(255,255,255,.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(0,0,0,.08);
+    border-radius: 14px;
+    padding: 16px 18px;
+    width: 260px;
+    font-size: 13px;
+    box-shadow: 0 8px 30px rgba(31,41,55,.12);
+    transition: transform .25s ease;
+  }
+  .panel h3 { font-size: 13px; margin-bottom: 12px; color: #111827; }
+  .panel label { display: block; margin: 10px 0 4px; color: #4b5563; }
+  .panel input[type="range"] { width: 100%; accent-color: #426EFE; }
+  .panel .row { display: flex; justify-content: space-between; color: #6b7280; font-size: 11px; }
+  .panel .hint { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e5e7eb; color: #9ca3af; font-size: 11px; line-height: 1.5; }
+  .panel button {
+    margin-top: 12px; width: 100%;
+    border: 1px solid #d1d5db; background: #fff; color: #374151;
+    border-radius: 8px; padding: 7px; cursor: pointer; font-size: 12px;
+  }
+  .panel button:hover { background: #f3f4f6; }
+</style>
+</head>
+<body>
+
+  <section class="hero" id="hero">
+    <!-- 特效 1：WebGL 流体星云 -->
+    <div class="nebula-layer"><canvas id="nebula"></canvas></div>
+    <!-- 特效 2：交互式点阵 -->
+    <div class="dots-layer"><canvas id="dots"></canvas></div>
+
+    <div class="hero-content">
+      <h1>探索未至之境</h1>
+      <p>移动鼠标，扰动星云流体与点阵</p>
+    </div>
+  </section>
+
+  <!-- 参数控制面板 -->
+  <div class="panel">
+    <h3>星云参数</h3>
+    <label>速度 speed</label><input type="range" id="p-speed" min="0" max="60" step="1" value="14">
+    <label>缩放 scale</label><input type="range" id="p-scale" min="0" max="200" step="1" value="50">
+    <label>扭曲 distortion</label><input type="range" id="p-distortion" min="0" max="100" step="1" value="20">
+    <label>漩涡 swirl</label><input type="range" id="p-swirl" min="0" max="100" step="1" value="12">
+    <label>比例 proportion</label><input type="range" id="p-proportion" min="0" max="100" step="1" value="50">
+    <label>柔和度 softness</label><input type="range" id="p-softness" min="0" max="100" step="1" value="100">
+    <div class="hint">鼠标移动会在流场中留下痕迹，星云随之流动。移动端自动关闭鼠标交互。</div>
+    <button id="reset">恢复默认参数</button>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================================================================
+   * 特效 1：WebGL2 流体星云（Flow Field Nebula）
+   * 来源：DeepSeek 官网首页 hero 背景（模块 98261）
+   * 原理：双 pass 渲染
+   *   Pass A —— 流场累积：把鼠标位置/速度画进一张 1/4 分辨率的
+   *            flowmap（R=强度, GB=方向），每帧按 decay 衰减。
+   *   Pass B —— 星云渲染：基于 value noise 生成流动云纹，用 flowmap
+   *            驱动位移与颜色混合。
+   * ================================================================ */
+  const VERT = `#version 300 es
+in vec4 a_position;
+out vec2 vUv;
+void main() {
+  vUv = a_position.xy * 0.5 + 0.5;
+  gl_Position = a_position;
+}`;
+
+  // ---- Pass A：流场累积 shader ----
+  const FLOW_FRAG = `#version 300 es
+precision mediump float;
+in vec2 vUv;
+uniform sampler2D u_prev;
+uniform vec2 u_mouse;
+uniform vec2 u_velocity;
+uniform float u_brushRadius;
+uniform float u_brushStrength;
+uniform float u_decay;
+out vec4 fragColor;
+
+void main() {
+  vec4 prev = texture(u_prev, vUv);
+  prev.r *= u_decay;                                  // 强度衰减
+  prev.gb = mix(vec2(0.5), prev.gb, u_decay);         // 方向回归中性
+
+  float dist = distance(vUv, u_mouse);
+  float influence = exp(-dist * dist / (u_brushRadius * u_brushRadius * 0.5));
+  influence = max(0.0, influence - 0.01);
+
+  float speed = length(u_velocity);
+  float presenceStrength = u_brushStrength * 0.3;
+  float velBonus = min(speed * 3.0, 0.7) * u_brushStrength;
+  float totalStrength = presenceStrength + velBonus;
+
+  prev.r = max(prev.r, influence * totalStrength);
+  float blendAmt = influence * min(totalStrength, 0.4) * 0.3;
+  prev.g = mix(prev.g, clamp(u_velocity.x * 2.0 + 0.5, 0.0, 1.0), blendAmt);
+  prev.b = mix(prev.b, clamp(u_velocity.y * 2.0 + 0.5, 0.0, 1.0), blendAmt);
+  fragColor = prev;
+}`;
+
+  // ---- Pass B：星云渲染 shader ----
+  const RENDER_FRAG = `#version 300 es
+precision mediump float;
+in vec2 vUv;
+uniform float u_time;
+uniform float u_pixelRatio;
+uniform vec2 u_resolution;
+uniform float u_scale;
+uniform float u_rotation;
+uniform vec4 u_color1, u_color2, u_color3;
+uniform float u_colorCount;
+uniform float u_proportion;
+uniform float u_softness;
+uniform float u_shape;
+uniform float u_shapeScale;
+uniform float u_distortion;
+uniform float u_swirl;
+uniform float u_swirlIterations;
+uniform vec2 u_offset;
+uniform sampler2D u_flowmap;
+uniform float u_distortBoost;
+uniform float u_noiseBoost;
+uniform float u_swirlBoost;
+out vec4 fragColor;
+
+#define TWO_PI 6.28318530718
+#define PI 3.14159265358979323846
+
+vec2 rotate(vec2 uv, float th) { return mat2(cos(th), sin(th), -sin(th), cos(th)) * uv; }
+float random(vec2 st) { return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123); }
+float noise(vec2 st) {
+  vec2 i = floor(st); vec2 f = fract(st);
+  float a = random(i), b = random(i + vec2(1,0)), c = random(i + vec2(0,1)), d = random(i + vec2(1,1));
+  vec2 u = f*f*(3.0-2.0*f);
+  return mix(mix(a,b,u.x), mix(c,d,u.x), u.y);
+}
+
+vec3 blend_multi(float mixer, float softness) {
+  float edge = 1.0 - softness;
+  vec3 col = u_color1.rgb;
+  if (u_colorCount > 1.5) { col = mix(col, u_color2.rgb, smoothstep(0.0 + 0.35*edge, 0.7 - 0.35*edge, mixer)); }
+  if (u_colorCount > 2.5) { col = mix(col, u_color3.rgb, smoothstep(0.3 + 0.35*edge, 1.0 - 0.35*edge, mixer)); }
+  return col;
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+  float t = .5 * u_time;
+  float ns = .0005 + .006 * u_scale;
+  uv -= .5; uv *= (ns * u_resolution); uv = rotate(uv, u_rotation * .5 * PI);
+  uv /= u_pixelRatio; uv += .5; uv += u_offset;
+
+  vec2 fragUV = gl_FragCoord.xy / u_resolution.xy;
+  vec4 flow = texture(u_flowmap, fragUV);
+  float influence = flow.r;
+  vec2 flowDir = (flow.gb - 0.5) * 2.0;
+
+  float n1 = noise(uv + t), n2 = noise(uv*2. - t);
+  float angle = n1 * TWO_PI;
+
+  float totalDistortion = u_distortion + influence * u_distortBoost;
+  uv.x += 4. * totalDistortion * n2 * cos(angle);
+  uv.y += 4. * totalDistortion * n2 * sin(angle);
+
+  uv += flowDir * influence * 0.15;
+
+  if (influence > 0.001) {
+    float localNoise = noise(uv * 2.0 + t * 1.5);
+    uv += influence * u_noiseBoost * vec2(cos(localNoise * TWO_PI), sin(localNoise * TWO_PI));
+  }
+
+  float iters = ceil(clamp(u_swirlIterations, 1., 30.));
+  float swirlAmt = clamp(u_swirl, 0., 2.) + influence * u_swirlBoost;
+  for (float i = 1.; i <= 30.0; i++) {
+    if (i > iters) break;
+    uv.x += swirlAmt / i * cos(t + i*1.5*uv.y);
+    uv.y += swirlAmt / i * cos(t + i*1.*uv.x);
+  }
+
+  float proportion = clamp(u_proportion, 0., 1.);
+  vec2 cuv = uv * (.5 + 3.5 * u_shapeScale);
+  float shape = .5 + .5 * sin(cuv.x) * cos(cuv.y);
+  float mixer = shape + .48 * sign(proportion - .5) * pow(abs(proportion - .5), .5);
+  vec3 col = blend_multi(mixer, clamp(u_softness, 0., 1.));
+  fragColor = vec4(col, 1.0);
+}`;
+
+  // ---- 默认参数（与官网一致） ----
+  const DEFAULT_PARAMS = {
+    mouseRadius: 0.22, mouseStrength: 1.1, decay: 0.96,
+    distortBoost: 1.35, noiseBoost: 0, swirlBoost: 0.45,
+    speed: 14, distortion: 20, swirl: 12, swirlIterations: 8,
+    scale: 0.5, rotation: -5, proportion: 50, softness: 100, shapeScale: 10,
+    offsetX: 0, offsetY: 65,
+    color1: "#8AA3D6", color2: "#FFFFFF", color3: "#FFFFFF"
+  };
+  const params = Object.assign({}, DEFAULT_PARAMS);
+
+  function hex2rgb(hex) {
+    const s = hex.replace('#', '');
+    return [parseInt(s.slice(0,2),16)/255, parseInt(s.slice(2,4),16)/255, parseInt(s.slice(4,6),16)/255];
+  }
+
+  /* ---------------- Nebula 渲染器 ---------------- */
+  function createNebula(canvas) {
+    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, powerPreference: 'low-power' });
+    if (!gl) { console.warn('WebGL2 不可用'); return null; }
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); return null; }
+      return sh;
+    }
+    function program(fragSrc) {
+      const vs = compile(gl.VERTEX_SHADER, VERT);
+      const fs = compile(gl.FRAGMENT_SHADER, fragSrc);
+      if (!vs || !fs) return null;
+      const p = gl.createProgram();
+      gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(p)); return null; }
+      return p;
+    }
+
+    const flowProg = program(FLOW_FRAG);
+    const renderProg = program(RENDER_FRAG);
+    if (!flowProg || !renderProg) return null;
+
+    const flowU = {
+      prev: gl.getUniformLocation(flowProg, 'u_prev'),
+      mouse: gl.getUniformLocation(flowProg, 'u_mouse'),
+      velocity: gl.getUniformLocation(flowProg, 'u_velocity'),
+      brushRadius: gl.getUniformLocation(flowProg, 'u_brushRadius'),
+      brushStrength: gl.getUniformLocation(flowProg, 'u_brushStrength'),
+      decay: gl.getUniformLocation(flowProg, 'u_decay')
+    };
+    const U = {
+      time: gl.getUniformLocation(renderProg, 'u_time'),
+      pixelRatio: gl.getUniformLocation(renderProg, 'u_pixelRatio'),
+      resolution: gl.getUniformLocation(renderProg, 'u_resolution'),
+      scale: gl.getUniformLocation(renderProg, 'u_scale'),
+      rotation: gl.getUniformLocation(renderProg, 'u_rotation'),
+      offset: gl.getUniformLocation(renderProg, 'u_offset'),
+      color1: gl.getUniformLocation(renderProg, 'u_color1'),
+      color2: gl.getUniformLocation(renderProg, 'u_color2'),
+      color3: gl.getUniformLocation(renderProg, 'u_color3'),
+      colorCount: gl.getUniformLocation(renderProg, 'u_colorCount'),
+      proportion: gl.getUniformLocation(renderProg, 'u_proportion'),
+      softness: gl.getUniformLocation(renderProg, 'u_softness'),
+      shape: gl.getUniformLocation(renderProg, 'u_shape'),
+      shapeScale: gl.getUniformLocation(renderProg, 'u_shapeScale'),
+      distortion: gl.getUniformLocation(renderProg, 'u_distortion'),
+      swirl: gl.getUniformLocation(renderProg, 'u_swirl'),
+      swirlIterations: gl.getUniformLocation(renderProg, 'u_swirlIterations'),
+      flowmap: gl.getUniformLocation(renderProg, 'u_flowmap'),
+      distortBoost: gl.getUniformLocation(renderProg, 'u_distortBoost'),
+      noiseBoost: gl.getUniformLocation(renderProg, 'u_noiseBoost'),
+      swirlBoost: gl.getUniformLocation(renderProg, 'u_swirlBoost')
+    };
+
+    // 全屏四边形
+    const quad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    function bindQuad(prog) {
+      const loc = gl.getAttribLocation(prog, 'a_position');
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    }
+
+    // 创建纹理 + FBO
+    function createFbo(w, h, data) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data || null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return { fbo, tex };
+    }
+
+    let W = 0, H = 0, fw = 0, fh = 0, flip = false;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = Math.round(canvas.clientWidth * dpr);
+    H = Math.round(canvas.clientHeight * dpr);
+    canvas.width = W; canvas.height = H;
+    fw = Math.round(W / 4); fh = Math.round(H / 4);
+
+    // flowmap 初始化：R=0, G=128, B=128, A=255（中性）
+    const initData = new Uint8Array(fw * fh * 4);
+    for (let i = 0; i < fw * fh; i++) {
+      initData[4*i] = 0; initData[4*i+1] = 128; initData[4*i+2] = 128; initData[4*i+3] = 255;
+    }
+    let bufA = createFbo(fw, fh, initData);
+    let bufB = createFbo(fw, fh, initData);
+
+    const mouse = { x: 0.5, y: 0.5, smoothX: 0.5, smoothY: 0.5, vx: 0, vy: 0, svx: 0, svy: 0 };
+    const touch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+    const onMove = (e) => {
+      const r = canvas.getBoundingClientRect();
+      mouse.x = (e.clientX - r.left) / r.width;
+      mouse.y = 1 - (e.clientY - r.top) / r.height;
+    };
+    // 官网在 Windows 上关闭了鼠标交互（用户代理判断）；这里默认开启以便演示。
+    if (!touch) window.addEventListener('mousemove', onMove);
+
+    let startTime = performance.now();
+    let raf = 0, last = 0, interval = 1000 / 30;
+
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      if (now - last < interval) return;
+      last = now - ((now - last) % interval);
+
+      const d = Math.min(window.devicePixelRatio || 1, 1.5);
+      const cw = Math.round(canvas.clientWidth * d);
+      const ch = Math.round(canvas.clientHeight * d);
+      if (cw !== W || ch !== H) { W = cw; H = ch; canvas.width = W; canvas.height = H; }
+
+      // 鼠标平滑 + 速度
+      mouse.smoothX += (mouse.x - mouse.smoothX) * 0.12;
+      mouse.smoothY += (mouse.y - mouse.smoothY) * 0.12;
+      mouse.svx += ((mouse.x - mouse.smoothX) * 0.5 - mouse.svx) * 0.15;
+      mouse.svy += ((mouse.y - mouse.smoothY) * 0.5 - mouse.svy) * 0.15;
+
+      const src = flip ? bufA : bufB;
+      const dst = flip ? bufB : bufA;
+      flip = !flip;
+
+      // ---- Pass A：更新流场 ----
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbo);
+      gl.viewport(0, 0, fw, fh);
+      gl.useProgram(flowProg);
+      bindQuad(flowProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, src.tex);
+      gl.uniform1i(flowU.prev, 0);
+      gl.uniform2f(flowU.mouse, mouse.smoothX, mouse.smoothY);
+      gl.uniform2f(flowU.velocity, mouse.svx, mouse.svy);
+      gl.uniform1f(flowU.brushRadius, params.mouseRadius);
+      gl.uniform1f(flowU.brushStrength, params.mouseStrength);
+      gl.uniform1f(flowU.decay, params.decay);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      // ---- Pass B：渲染星云 ----
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, W, H);
+      gl.useProgram(renderProg);
+      bindQuad(renderProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, dst.tex);
+      gl.uniform1i(U.flowmap, 0);
+      const t = (performance.now() - startTime) * 0.001 * (params.speed / 100);
+      gl.uniform1f(U.time, t);
+      gl.uniform1f(U.pixelRatio, window.devicePixelRatio || 1);
+      gl.uniform2f(U.resolution, W, H);
+      gl.uniform1f(U.scale, params.scale);
+      gl.uniform1f(U.rotation, params.rotation / 90);
+      gl.uniform2f(U.offset, params.offsetX / 100, params.offsetY / 100);
+      const c1 = hex2rgb(params.color1 || '#2E58A4');
+      const c2 = hex2rgb(params.color2 || '#D2E2EE');
+      const c3 = hex2rgb(params.color3 || '#FFFFFF');
+      gl.uniform4f(U.color1, c1[0], c1[1], c1[2], 1);
+      gl.uniform4f(U.color2, c2[0], c2[1], c2[2], 1);
+      gl.uniform4f(U.color3, c3[0], c3[1], c3[2], 1);
+      gl.uniform1f(U.colorCount, 3);
+      gl.uniform1f(U.proportion, params.proportion / 100);
+      gl.uniform1f(U.softness, params.softness / 100);
+      gl.uniform1f(U.shape, 0);
+      gl.uniform1f(U.shapeScale, params.shapeScale / 100);
+      gl.uniform1f(U.distortion, params.distortion / 100);
+      gl.uniform1f(U.swirl, params.swirl / 50);
+      gl.uniform1f(U.swirlIterations, params.swirlIterations);
+      gl.uniform1f(U.distortBoost, params.distortBoost);
+      gl.uniform1f(U.noiseBoost, params.noiseBoost);
+      gl.uniform1f(U.swirlBoost, params.swirlBoost);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    raf = requestAnimationFrame(frame);
+
+    return { destroy() { cancelAnimationFrame(raf); if (!touch) window.removeEventListener('mousemove', onMove); } };
+  }
+
+  /* ================================================================
+   * 特效 2：交互式点阵连线（2D Canvas）
+   * 来源：DeepSeek 官网 hero（组件 d）
+   * 90px 网格点，鼠标 140px 半径内产生斥力，弹簧回弹；
+   * 相邻点画连线，靠近鼠标的点变大变亮。
+   * ================================================================ */
+  function createDots(canvas) {
+    if (window.matchMedia("(hover: none), (pointer: coarse)").matches) return null; // 触屏跳过
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let cols = 0, rows = 0, w = 0, h = 0;
+    let dots = [];
+    const mouse = { x: NaN, y: NaN };
+    let running = true, raf = 0, resizeTimer = null;
+
+    function layout() {
+      cols = Math.ceil(w / 90) + 1;
+      rows = Math.ceil(h / 90) + 1;
+      const ox = (w - (cols - 1) * 90) / 2;
+      const oy = (h - (rows - 1) * 90) / 2;
+      dots = [];
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++) {
+          const x = ox + 90 * c, y = oy + 90 * r;
+          dots.push({ restX: x, restY: y, x, y, vx: 0, vy: 0 });
+        }
+    }
+
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    layout();
+
+    let wake = () => { running = true; raf = requestAnimationFrame(tick); };
+    const onMove = (e) => {
+      const r = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - r.left;
+      mouse.y = e.clientY - r.top;
+      wake();
+    };
+    window.addEventListener('mousemove', onMove);
+
+    let last = 0, interval = 1000 / 30;
+    function tick(now) {
+      if (!running || now - last < interval) { raf = requestAnimationFrame(tick); return; }
+      last = now - ((now - last) % interval);
+
+      const cw = canvas.clientWidth, ch = canvas.clientHeight;
+      if (cw !== w || ch !== h) {
+        w = cw; h = ch;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(layout, 150);
+      }
+      ctx.clearRect(0, 0, w, h);
+
+      const mx = mouse.x, my = mouse.y;
+      let maxV = 0;
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        const dx = d.x - mx, dy = d.y - my;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 140 && dist > 0.1) {
+          const force = (1 - dist / 140) * 30;
+          const nx = dx / dist, ny = dy / dist;
+          d.vx += nx * force * 0.1;
+          d.vy += ny * force * 0.1;
+        }
+        const rx = d.restX - d.x, ry = d.restY - d.y;
+        d.vx += 0.05 * rx; d.vy += 0.05 * ry;
+        d.vx *= 0.85; d.vy *= 0.85;
+        d.x += d.vx; d.y += d.vy;
+        const v = Math.abs(d.vx) + Math.abs(d.vy);
+        if (v > maxV) maxV = v;
+      }
+
+      // 连线（水平 + 垂直），两端各留 10px 空隙
+      ctx.strokeStyle = 'rgba(60, 100, 160, 0.1)';
+      ctx.lineWidth = 0.5;
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols - 1; c++) {
+          const a = dots[r * cols + c], b = dots[r * cols + c + 1];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 20) continue;
+          const nx = dx / dist, ny = dy / dist;
+          ctx.beginPath();
+          ctx.moveTo(a.x + 10 * nx, a.y + 10 * ny);
+          ctx.lineTo(b.x - 10 * nx, b.y - 10 * ny);
+          ctx.stroke();
+        }
+      for (let c = 0; c < cols; c++)
+        for (let r = 0; r < rows - 1; r++) {
+          const a = dots[r * cols + c], b = dots[(r + 1) * cols + c];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 20) continue;
+          const nx = dx / dist, ny = dy / dist;
+          ctx.beginPath();
+          ctx.moveTo(a.x + 10 * nx, a.y + 10 * ny);
+          ctx.lineTo(b.x - 10 * nx, b.y - 10 * ny);
+          ctx.stroke();
+        }
+
+      // 画点
+      ctx.fillStyle = 'rgba(60, 100, 160, 0.2)';
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        const dx = d.x - mx, dy = d.y - my;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const prox = Math.max(0, 1 - dist / 140);
+        const radius = 1.8 + 2 * prox;
+        const alpha = 0.2 + 0.4 * prox;
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, radius, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      running = maxV >= 0.01;
+      raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+
+    return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('mousemove', onMove); } };
+  }
+
+  /* ================================================================
+   * 初始化 + 控制面板绑定
+   * ================================================================ */
+  const nebula = createNebula(document.getElementById('nebula'));
+  const dots = createDots(document.getElementById('dots'));
+
+  // 面板映射：滑杆 id -> params 字段 + 单位换算
+  const bindings = {
+    'p-speed':       { key: 'speed',       unit: 1 },
+    'p-scale':       { key: 'scale',       unit: 0.01 },   // 0..200 -> 0..2
+    'p-distortion':  { key: 'distortion',  unit: 1 },
+    'p-swirl':       { key: 'swirl',       unit: 1 },
+    'p-proportion':  { key: 'proportion',  unit: 1 },
+    'p-softness':    { key: 'softness',    unit: 1 }
+  };
+  Object.keys(bindings).forEach(id => {
+    document.getElementById(id).addEventListener('input', function () {
+      const b = bindings[id];
+      params[b.key] = parseFloat(this.value) * b.unit;
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    Object.assign(params, DEFAULT_PARAMS);
+    Object.keys(bindings).forEach(id => {
+      const b = bindings[id];
+      document.getElementById(id).value = DEFAULT_PARAMS[b.key] / b.unit;
+    });
+  });
+
+  window.addEventListener('beforeunload', () => { nebula && nebula.destroy(); dots && dots.destroy(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>金额大写转换</title>
+<style>
+  :root{
+    --bg:#f4f3ef;
+    --card:#fff;
+    --ink:#191b20;
+    --ink2:#4b5159;
+    --muted:#8d929a;
+    --line:#e5e2da;
+    --accent:#0e5b46;
+    --accent-soft:#e9f2ee;
+    --gold:#a07d28;
+    --warn:#b45309;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:38px 18px 60px;
+  }
+  .wrap{max-width:700px;margin:0 auto}
+  header{margin-bottom:20px}
+  h1{font-size:23px;font-weight:600;letter-spacing:.4px}
+  .sub{color:var(--muted);font-size:13.5px;margin-top:7px;line-height:1.65}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:19px 21px;margin-bottom:13px;
+    box-shadow:0 1px 2px rgba(23,25,30,.03),0 8px 24px -18px rgba(23,25,30,.25);
+  }
+  .lab{font-size:12px;letter-spacing:1.1px;color:var(--muted)}
+  .field{display:flex;align-items:baseline;gap:9px;margin-top:8px}
+  .cur{font-size:25px;color:var(--gold);font-family:Georgia,serif}
+  #num{
+    flex:1;min-width:0;border:0;outline:0;background:transparent;
+    font-size:33px;font-weight:500;letter-spacing:.6px;color:var(--ink);
+    font-variant-numeric:tabular-nums;padding:5px 0;
+  }
+  #num::placeholder{color:#d6d3cb;font-weight:400}
+  .unit{font-size:15px;color:var(--muted)}
+  .hint{margin-top:6px;font-size:12.5px;color:var(--muted);min-height:18px}
+  .hint.warn{color:var(--warn)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .chip{
+    border:1px solid var(--line);background:#fbfaf7;color:var(--ink2);
+    font-size:12.5px;padding:4px 10px;border-radius:20px;cursor:pointer;
+    font-variant-numeric:tabular-nums;transition:.15s;
+  }
+  .chip:hover{background:var(--accent-soft);border-color:#cfe0d8;color:var(--accent)}
+  .out-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .btn{
+    border:1px solid var(--line);background:#fff;color:var(--ink2);
+    font-size:12.5px;padding:6px 13px;border-radius:8px;cursor:pointer;
+    transition:.15s;white-space:nowrap;font-family:inherit;
+  }
+  .btn:hover{background:var(--accent-soft);border-color:#cfe0d8;color:var(--accent)}
+  .btn.done{background:var(--accent);border-color:var(--accent);color:#fff}
+  .result{
+    margin-top:13px;
+    font-family:"Songti SC","Songti TC",SimSun,"Noto Serif CJK SC",serif;
+    font-size:28px;line-height:1.6;letter-spacing:1.4px;color:var(--accent);
+    min-height:45px;word-break:break-all;
+  }
+  .result.small{font-size:19px;letter-spacing:.8px;margin-top:0;min-height:32px}
+  .result.err{color:var(--warn);font-size:17px;letter-spacing:0;font-family:inherit}
+  .ph{color:#cbc8bf;font-size:15px;letter-spacing:0;font-family:inherit}
+  .out-foot{margin-top:8px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:10px}
+  input[type=date]{
+    border:1px solid var(--line);border-radius:9px;padding:8px 12px;
+    font-size:14.5px;color:var(--ink);background:#fff;outline:0;font-family:inherit;
+  }
+  input[type=date]:focus{border-color:#b9cfc5;box-shadow:0 0 0 3px var(--accent-soft)}
+  details.rules{padding:0;overflow:hidden}
+  summary{padding:16px 21px;cursor:pointer;font-size:14px;color:var(--ink2);list-style:none;user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";float:right;color:var(--muted);font-size:16px}
+  details[open] summary::after{content:"−"}
+  .rules-body{padding:15px 21px 19px;border-top:1px solid var(--line)}
+  .rules-body ol{margin-left:17px;color:var(--ink2);font-size:13.5px;line-height:1.85}
+  .rules-body li{margin-bottom:6px}
+  .rules-body b{color:var(--ink);font-weight:600}
+  .ex{font-family:"Songti SC",SimSun,serif;color:var(--accent);letter-spacing:.4px}
+  footer{text-align:center;color:#a9abb0;font-size:12px;margin-top:24px;line-height:1.8}
+  @media (max-width:520px){
+    body{padding:24px 12px 46px}
+    #num{font-size:26px}
+    .result{font-size:22px}
+    .result.small{font-size:16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>金额大写转换</h1>
+    <p class="sub">输入阿拉伯数字，实时转成规范中文大写。合同、借条、收据、发票、支票都能直接抄。</p>
+  </header>
+
+  <section class="card">
+    <div class="lab">小写金额</div>
+    <div class="field">
+      <span class="cur">¥</span>
+      <input id="num" inputmode="decimal" placeholder="0.00" autocomplete="off" spellcheck="false" autofocus>
+      <span class="unit">元</span>
+    </div>
+    <div class="hint" id="numHint">可输入数字、逗号、小数点；超过两位小数自动四舍五入</div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="card">
+    <div class="out-head">
+      <span class="lab">大写金额</span>
+      <button class="btn" id="copyBtn" type="button">复制</button>
+    </div>
+    <div class="result" id="result"><span class="ph">等待输入…</span></div>
+    <div class="out-foot" id="outFoot"></div>
+  </section>
+
+  <section class="card">
+    <div class="out-head">
+      <span class="lab">票据日期大写</span>
+      <button class="btn" id="copyDate" type="button">复制</button>
+    </div>
+    <div class="row">
+      <input type="date" id="date">
+      <div class="result small" id="dateOut"><span class="ph">选择日期后显示</span></div>
+    </div>
+  </section>
+
+  <details class="card rules">
+    <summary>填写规则（依《正确填写票据和结算凭证的基本规定》）</summary>
+    <div class="rules-body">
+      <ol>
+        <li>大写金额前应标明<b>人民币</b>，紧接填写，中间不得留空。</li>
+        <li>到<b>元</b>为止的，元后写「整」；到<b>角</b>为止的，角后可写「整」也可不写；有<b>分</b>的，分后不写「整」。</li>
+        <li>只能用正楷或行书：壹贰叁肆伍陆柒捌玖拾佰仟万亿元角分零整。不得写一、二、三，不得用「毛」「另」。</li>
+        <li>中间有 0 的按汉语规律写，如 <span class="ex">1,409.50</span> → <span class="ex">人民币壹仟肆佰零玖元伍角整</span>。</li>
+        <li>连续几个 0 只写一个「零」，如 <span class="ex">6,007.14</span> → <span class="ex">人民币陆仟零柒元壹角肆分</span>。</li>
+        <li>票据日期须大写：月为 1、2、10 的，日为 1–9、10、20、30 的，前面加「零」；日为 11–19 的，前面加「壹」。如 <span class="ex">2026年12月1日</span> → <span class="ex">贰零贰陆年壹拾贰月零壹日</span>。</li>
+      </ol>
+    </div>
+  </details>
+
+  <footer>全部在本机浏览器内计算，不联网、不上传任何数据</footer>
+</div>
+
+<script id="core">
+var MoneyCN = (function(){
+  var DIG = ['零','壹','贰','叁','肆','伍','陆','柒','捌','玖'];
+  var U4  = ['','拾','佰','仟'];
+  var UG  = ['','万','亿','万亿'];
+
+  function pad4(g){ while (g.length < 4) g = '0' + g; return g; }
+
+  // 四位一组转大写，组内 0 只补一个「零」
+  function group4(g){
+    g = pad4(g);
+    var s = '', pendingZero = false;
+    for (var i = 0; i < 4; i++){
+      var d = +g.charAt(i);
+      if (d === 0){ pendingZero = true; continue; }
+      if (pendingZero && s) s += '零';
+      pendingZero = false;
+      s += DIG[d] + U4[3 - i];
+    }
+    return s;
+  }
+
+  function incStr(str){
+    var arr = str.split(''), i = arr.length - 1, carry = 1;
+    while (i >= 0 && carry){
+      var v = +arr[i] + carry;
+      arr[i] = String(v % 10);
+      carry = v >= 10 ? 1 : 0;
+      i--;
+    }
+    return (carry ? '1' : '') + arr.join('');
+  }
+
+  function intToCn(str){
+    str = str.replace(/^0+/, '');
+    if (!str) return '零';
+    var groups = [];
+    for (var i = str.length; i > 0; i -= 4) groups.unshift(str.slice(Math.max(0, i - 4), i));
+    var n = groups.length, out = '', started = false, needZero = false;
+    for (var k = 0; k < n; k++){
+      var v = parseInt(groups[k], 10);
+      if (v === 0){ if (started) needZero = true; continue; }
+      if (started && (needZero || v < 1000)) out += '零';
+      out += group4(groups[k]) + UG[n - 1 - k];
+      started = true; needZero = false;
+    }
+    return out || '零';
+  }
+
+  function pad2(s){ s = String(s || ''); while (s.length < 2) s += '0'; return s; }
+
+  // 返回 {ok, text, plain, int, dec, rounded, code}
+  function toCn(raw){
+    var s = String(raw == null ? '' : raw).replace(/[,，\s¥￥]/g, '').replace(/[．。]/g, '.');
+    if (!s) return { ok:false, code:'empty' };
+    if (!/^-?\d*(?:\.\d*)?$/.test(s)) return { ok:false, code:'invalid' };
+    var neg = false;
+    if (s.charAt(0) === '-'){ neg = true; s = s.slice(1); }
+    if (!s || s === '.') return { ok:false, code:'empty' };
+
+    var parts = s.split('.');
+    var ip = (parts[0] || '0').replace(/^0+/, '') || '0';
+    var dec = parts[1] || '';
+    var rounded = false;
+
+    if (dec.length > 2){
+      var cents = parseInt(pad2(dec.slice(0, 2)).slice(0, 2), 10);
+      if (+dec.charAt(2) >= 5) cents += 1;
+      if (cents >= 100){ cents -= 100; ip = incStr(ip); }
+      dec = pad2(cents);
+      rounded = true;
+    }
+
+    if (ip.length > 16) return { ok:false, code:'huge' };
+
+    var jiao = dec.length > 0 ? +dec.charAt(0) : 0;
+    var fen  = dec.length > 1 ? +dec.charAt(1) : 0;
+
+    var body = intToCn(ip) + '元';
+    if (jiao === 0 && fen === 0){
+      body += '整';
+    } else {
+      if (jiao > 0) body += DIG[jiao] + '角';
+      else body += '零';
+      if (fen > 0) body += DIG[fen] + '分';
+      else if (jiao > 0) body += '整';
+    }
+
+    return {
+      ok: true,
+      text: (neg ? '负' : '') + '人民币' + body,
+      int: ip, dec: pad2(dec), rounded: rounded,
+      neg: neg
+    };
+  }
+
+  function monthCn(m){
+    if (m === 1) return '零壹';
+    if (m === 2) return '零贰';
+    if (m === 10) return '零壹拾';
+    if (m < 10) return DIG[m];
+    return DIG[Math.floor(m / 10)] + '拾' + (m % 10 ? DIG[m % 10] : '');
+  }
+  function dayCn(d){
+    if (d >= 1 && d <= 9) return '零' + DIG[d];
+    if (d === 10) return '零壹拾';
+    if (d === 20) return '零贰拾';
+    if (d === 30) return '零叁拾';
+    if (d > 10 && d < 20) return '壹拾' + DIG[d - 10];
+    return DIG[Math.floor(d / 10)] + '拾' + DIG[d % 10];
+  }
+  function dateCn(v){
+    if (!v) return '';
+    var p = String(v).split('-');
+    if (p.length !== 3) return '';
+    var y = p[0], m = +p[1], d = +p[2];
+    if (!m || !d) return '';
+    var ys = '';
+    for (var i = 0; i < y.length; i++) ys += DIG[+y.charAt(i)];
+    return ys + '年' + monthCn(m) + '月' + dayCn(d) + '日';
+  }
+
+  function formatMoney(intStr, dec){
+    return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + pad2(dec);
+  }
+
+  return { toCn: toCn, dateCn: dateCn, formatMoney: formatMoney };
+})();
+</script>
+
+<script>
+(function(){
+  var numEl  = document.getElementById('num');
+  var resEl  = document.getElementById('result');
+  var hintEl = document.getElementById('numHint');
+  var footEl = document.getElementById('outFoot');
+  var copyBtn = document.getElementById('copyBtn');
+  var chipsEl = document.getElementById('chips');
+
+  var DEFAULT_HINT = '可输入数字、逗号、小数点；超过两位小数自动四舍五入';
+
+  function render(){
+    var raw = numEl.value;
+    if (!raw.trim()){
+      resEl.className = 'result';
+      resEl.innerHTML = '<span class="ph">等待输入…</span>';
+      footEl.textContent = '';
+      hintEl.className = 'hint';
+      hintEl.textContent = DEFAULT_HINT;
+      resetBtn(copyBtn);
+      return;
+    }
+
+    var r = MoneyCN.toCn(raw);
+
+    if (!r.ok){
+      resEl.className = 'result err';
+      resEl.textContent = r.code === 'huge' ? '金额过大，超出 16 位整数上限' :
+                          r.code === 'invalid' ? '输入格式不对，只支持数字、小数点和逗号' :
+                          '请输入金额';
+      footEl.textContent = '';
+      hintEl.className = 'hint';
+      hintEl.textContent = DEFAULT_HINT;
+      resetBtn(copyBtn);
+      return;
+    }
+
+    resEl.className = 'result';
+    resEl.textContent = r.text;
+    footEl.textContent = '核对小写：' + (r.neg ? '-' : '') + '¥' + MoneyCN.formatMoney(r.int, r.dec);
+
+    if (r.rounded){
+      hintEl.className = 'hint warn';
+      hintEl.textContent = '原数字超过两位小数，已四舍五入到分';
+    } else {
+      hintEl.className = 'hint';
+      hintEl.textContent = DEFAULT_HINT;
+    }
+    resetBtn(copyBtn);
+  }
+
+  function resetBtn(btn){
+    btn.classList.remove('done');
+    btn.textContent = '复制';
+  }
+
+  function copyText(t, btn){
+    if (!t) return;
+    var done = function(){
+      btn.textContent = '已复制';
+      btn.classList.add('done');
+      setTimeout(function(){ resetBtn(btn); }, 1400);
+    };
+    var fallback = function(){
+      var ta = document.createElement('textarea');
+      ta.value = t;
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch(e){}
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(t).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  numEl.addEventListener('input', function(){
+    var v = numEl.value;
+    var cleaned = v.replace(/[^\d.\-]/g, '');
+    if (cleaned !== v) numEl.value = cleaned;
+    render();
+  });
+
+  copyBtn.addEventListener('click', function(){
+    var t = resEl.className.indexOf('err') >= 0 ? '' : resEl.textContent.trim();
+    copyText(t, copyBtn);
+  });
+
+  // 示例
+  var samples = [
+    { v: '2500',        t: '2,500' },
+    { v: '10086.5',     t: '10,086.5' },
+    { v: '1409.50',     t: '1,409.50' },
+    { v: '887694.03',   t: '887,694.03' },
+    { v: '0.05',        t: '0.05' }
+  ];
+  samples.forEach(function(s){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.textContent = s.t;
+    b.addEventListener('click', function(){
+      numEl.value = s.v;
+      render();
+      numEl.focus();
+    });
+    chipsEl.appendChild(b);
+  });
+
+  // 日期
+  var dateEl  = document.getElementById('date');
+  var dateOut = document.getElementById('dateOut');
+  var copyDate = document.getElementById('copyDate');
+  var now = new Date();
+  var pad = function(n){ return n < 10 ? '0' + n : '' + n; };
+  dateEl.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+
+  function renderDate(){
+    var s = MoneyCN.dateCn(dateEl.value);
+    if (!s){
+      dateOut.className = 'result small';
+      dateOut.innerHTML = '<span class="ph">选择日期后显示</span>';
+      return;
+    }
+    dateOut.className = 'result small';
+    dateOut.textContent = s;
+  }
+  dateEl.addEventListener('change', renderDate);
+  dateEl.addEventListener('input', renderDate);
+  copyDate.addEventListener('click', function(){ copyText(dateOut.textContent.trim(), copyDate); });
+
+  render();
+  renderDate();
+})();
+</script>
+</body>
+</html>

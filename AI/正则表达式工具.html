@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>正则表达式工具</title>
+<style>
+  :root{
+    --bg:#f5f4f0;
+    --card:#ffffff;
+    --ink:#17191e;
+    --ink2:#4a5058;
+    --muted:#8b9099;
+    --line:#e6e3db;
+    --accent:#0e5b46;
+    --accent-soft:#e8f2ee;
+    --mark:#ffe9a8;
+    --mark-line:#d9a723;
+    --danger:#a8322d;
+    --mono:"Cascadia Code","JetBrains Mono",Consolas,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font:14.5px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:30px 18px 60px;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+  header{margin-bottom:18px}
+  h1{font-size:21px;font-weight:600;letter-spacing:.4px}
+  .sub{color:var(--muted);font-size:13px;margin-top:5px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;box-shadow:0 1px 2px rgba(23,25,30,.035);
+  }
+  .card + .card{margin-top:14px}
+  .card-h{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font-size:12.5px;color:var(--muted);margin-bottom:9px;
+  }
+  .card-h b{color:var(--ink2);font-weight:600;font-size:13px}
+  .card-h .hint{font-variant-numeric:tabular-nums}
+
+  /* 正则行 */
+  .re-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pat-wrap{display:flex;align-items:center;gap:8px;flex:1 1 320px;min-width:0}
+  .slash{color:#b3b6bb;font-family:var(--mono);font-size:19px;user-select:none}
+  .pat{
+    flex:1 1 auto;min-width:120px;
+    font-family:var(--mono);font-size:14.5px;color:var(--ink);
+    border:1px solid var(--line);border-radius:9px;padding:9px 12px;
+    outline:0;background:#fdfdfc;transition:.15s;
+  }
+  .pat:focus{border-color:#b9cfc5;box-shadow:0 0 0 3px var(--accent-soft);background:#fff}
+  .pat.bad{border-color:#e3b6b2;box-shadow:0 0 0 3px #fbeceb}
+  .flags{display:flex;gap:5px}
+  .flag{
+    width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;
+    font-family:var(--mono);font-size:13px;color:var(--muted);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:.15s;
+  }
+  .flag:hover{border-color:#cfe0d8;color:var(--accent)}
+  .flag.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  .tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+  select,.btn{
+    font-family:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:8px;
+    background:#fff;color:var(--ink2);padding:6px 10px;cursor:pointer;transition:.15s;outline:0;
+  }
+  select:hover,.btn:hover{background:var(--accent-soft);border-color:#cfe0d8;color:var(--accent)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{border-style:dashed}
+  .status{margin-left:auto;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .status.err{color:var(--danger)}
+  .status b{color:var(--ink2)}
+
+  /* 两栏 */
+  .split{display:grid;grid-template-columns:1.05fr .95fr;gap:14px;margin-top:14px}
+  .split > .card{margin-top:0}
+
+  textarea{
+    width:100%;height:236px;resize:vertical;
+    border:1px solid var(--line);border-radius:9px;background:#fdfdfc;
+    padding:10px 12px;outline:0;color:var(--ink);
+    font-family:var(--mono);font-size:13px;line-height:1.75;
+  }
+  textarea:focus{border-color:#b9cfc5;box-shadow:0 0 0 3px var(--accent-soft);background:#fff}
+
+  .list{height:236px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fdfdfc}
+  .hit{
+    padding:7px 10px;border-bottom:1px solid #f2f0ea;cursor:pointer;
+    display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;
+  }
+  .hit:last-child{border-bottom:0}
+  .hit:hover{background:#fbfaf6}
+  .hit.on{background:var(--accent-soft)}
+  .hit .idx{
+    font-family:var(--mono);font-size:11px;color:#fff;background:#9aa2a0;
+    border-radius:5px;padding:1px 6px;flex:none;min-width:22px;text-align:center;
+  }
+  .hit.on .idx{background:var(--accent)}
+  .hit code{
+    font-family:var(--mono);font-size:12.5px;color:var(--ink);
+    white-space:pre-wrap;word-break:break-all;flex:1 1 auto;max-width:100%;
+  }
+  .hit .val-empty{color:var(--muted);font-style:italic}
+  .hit .pos{font-family:var(--mono);font-size:11px;color:var(--muted);flex:none}
+  .groups{flex:1 1 100%;display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+  .g{
+    font-family:var(--mono);font-size:11.5px;color:var(--ink2);
+    background:#f1f4f2;border-radius:6px;padding:1px 7px;
+  }
+  .g b{color:var(--accent);font-weight:600;margin-right:4px;font-size:11px}
+  .g.undef{color:#b9b3a4;font-style:italic}
+
+  /* 高亮预览 */
+  .preview{
+    height:236px;overflow:auto;padding:10px 12px;
+    border:1px solid var(--line);border-radius:9px;background:#fdfdfc;
+    font-family:var(--mono);font-size:13px;line-height:1.75;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .preview mark{
+    background:var(--mark);color:inherit;border-radius:3px;
+    box-shadow:inset 0 -1px 0 var(--mark-line);
+  }
+  .preview mark.on{background:#ffd766;outline:2px solid #e0ae2b;outline-offset:1px}
+  .preview mark.zw{
+    background:transparent;box-shadow:none;border-left:2px solid var(--mark-line);
+    padding:0;border-radius:0;
+  }
+
+  .empty{color:var(--muted);font-size:13px;padding:16px 4px;text-align:center}
+
+  /* 替换 */
+  .repl-row{display:flex;gap:8px;flex-wrap:wrap}
+  .repl-row input{
+    flex:1 1 200px;min-width:150px;font-family:var(--mono);font-size:13px;
+    border:1px solid var(--line);border-radius:8px;padding:8px 11px;outline:0;background:#fdfdfc;
+  }
+  .repl-row input:focus{border-color:#b9cfc5;box-shadow:0 0 0 3px var(--accent-soft);background:#fff}
+  .out{
+    margin-top:9px;height:150px;overflow:auto;padding:10px 12px;
+    border:1px solid var(--line);border-radius:9px;background:#fbfaf7;
+    font-family:var(--mono);font-size:13px;line-height:1.75;white-space:pre-wrap;word-break:break-word;
+  }
+
+  /* 速查 */
+  details.cheat{margin-top:14px}
+  details.cheat summary{
+    cursor:pointer;font-size:13px;color:var(--ink2);list-style:none;
+    padding:11px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;
+    display:flex;align-items:center;gap:8px;
+  }
+  details.cheat summary::-webkit-details-marker{display:none}
+  details.cheat summary::before{content:"▸";color:var(--muted);transition:.15s}
+  details.cheat[open] summary::before{transform:rotate(90deg)}
+  details.cheat summary span{color:var(--muted);font-size:12px}
+  .cheat-body{
+    margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 18px;
+  }
+  .cheat-body h4{font-size:12px;color:var(--muted);font-weight:600;margin:8px 0 2px;grid-column:1/-1;letter-spacing:.3px}
+  .cheat-body button{
+    display:flex;align-items:baseline;gap:8px;text-align:left;background:none;border:0;cursor:pointer;
+    padding:4px 6px;border-radius:6px;font-family:inherit;color:var(--ink2);font-size:12.5px;
+  }
+  .cheat-body button:hover{background:var(--accent-soft);color:var(--accent)}
+  .cheat-body code{font-family:var(--mono);font-size:12.5px;color:var(--ink);flex:none;min-width:74px}
+  .cheat-body em{font-style:normal;color:var(--muted);font-size:12px}
+
+  footer{color:#a7a9ad;font-size:12px;text-align:center;margin-top:22px;line-height:1.8}
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(10px);
+    background:rgba(23,25,30,.9);color:#fff;font-size:13px;padding:8px 16px;border-radius:20px;
+    opacity:0;transition:.22s;pointer-events:none;z-index:40;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:780px){
+    body{padding:20px 12px 40px}
+    .split{grid-template-columns:1fr}
+    .status{margin-left:0;width:100%}
+    textarea,.list,.preview{height:200px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>正则表达式工具</h1>
+    <p class="sub">实时匹配、分组高亮、替换预览。全部在浏览器里完成，不联网、不上传。</p>
+  </header>
+
+  <section class="card">
+    <div class="re-row">
+      <div class="pat-wrap">
+        <span class="slash">/</span>
+        <input class="pat" id="pattern" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="输入正则，例如  (?&lt;year&gt;\d{4})-(?&lt;month&gt;\d{2})">
+        <span class="slash">/</span>
+      </div>
+      <div class="flags" id="flags"></div>
+    </div>
+    <div class="tools">
+      <select id="preset">
+        <option value>常用正则…</option>
+      </select>
+      <button class="btn" id="copyRe">复制正则</button>
+      <button class="btn" id="copyHits">复制匹配</button>
+      <button class="btn ghost" id="clearBtn">清空</button>
+      <span class="status" id="status"></span>
+    </div>
+  </section>
+
+  <div class="split">
+    <section class="card">
+      <div class="card-h"><b>测试文本</b><span class="hint" id="textStat">0 字符</span></div>
+      <textarea id="text" spellcheck="false" placeholder="把要处理的文本粘进来…"></textarea>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><b>匹配结果</b><span class="hint" id="matchStat"></span></div>
+      <div class="list" id="list"><div class="empty">还没有匹配</div></div>
+    </section>
+  </div>
+
+  <div class="split">
+    <section class="card">
+      <div class="card-h"><b>高亮预览</b><span class="hint">点右侧结果可定位</span></div>
+      <div class="preview" id="preview"><div class="empty">输入正则后这里是带高亮的文本</div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><b>替换</b><span class="hint" id="replStat">$1 $&amp; $&lt;name&gt;</span></div>
+      <div class="repl-row">
+        <input id="repl" spellcheck="false" placeholder="替换为，支持 $1 $&amp; $&lt;name&gt;">
+        <button class="btn" id="copyOut">复制结果</button>
+      </div>
+      <div class="out" id="out"><div class="empty">替换结果会显示在这里</div></div>
+    </section>
+  </div>
+
+  <details class="cheat">
+    <summary>语法速查 <span>点任意一条插入到正则光标处</span></summary>
+    <div class="cheat-body" id="cheat"></div>
+  </details>
+
+  <footer>所有计算都在本机浏览器里完成，正则和文本不会离开这台电脑。</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var patEl = $('pattern'), textEl = $('text'), replEl = $('repl');
+  var listEl = $('list'), previewEl = $('preview'), outEl = $('out');
+  var statusEl = $('status'), textStat = $('textStat'), matchStat = $('matchStat'), replStat = $('replStat');
+  var MAX_MATCHES = 3000;
+
+  var FLAGS = [
+    { f:'g', tip:'全局：查找所有匹配（否则只找第一个）' },
+    { f:'i', tip:'忽略大小写' },
+    { f:'m', tip:'多行：^ $ 按行首行尾匹配' },
+    { f:'s', tip:'点号也匹配换行' },
+    { f:'u', tip:'Unicode 模式（支持 \\p{...}、emoji）' },
+    { f:'y', tip:'粘性：从 lastIndex 处紧邻匹配' }
+  ];
+  var active = new Set(['g']);
+
+  // ---------- 常用正则 ----------
+  var PRESETS = [
+    ['日期 YYYY-MM-DD', '\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])', 'g',
+      '合同签订日 2026-12-02，付款日 2026-12-20，截止 2027-01-05。'],
+    ['日期（命名分组）', '(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})', 'g',
+      '合同签订日 2026-12-02，付款日 2026-12-20。'],
+    ['手机号', '1[3-9]\\d{9}', 'g', '联系人 13812345678，备用 15900001111，座机 010-88886666。'],
+    ['邮箱', '[\\w.%+-]+@[\\w.-]+\\.[A-Za-z]{2,}', 'g', '发到 finance@example.com，抄送 boss@qq.com。'],
+    ['身份证号', '[1-9]\\d{5}(?:19|20)\\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])\\d{3}[\\dXx]', 'g',
+      '身份证 11010519900307123X，另一张 32010219851231001x。'],
+    ['金额（千分位）', '\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?', 'g', '合计 1,234,567.89 元，定金 20,000 元。'],
+    ['数字（含小数、负号）', '-?\\d+(?:\\.\\d+)?', 'g', '温度 -3.5 度，库存 120 件，单价 9.90。'],
+    ['URL', 'https?:\\/\\/[^\\s"\'<>]+', 'g', '详见 https://example.com/a/b?x=1 或 http://test.cn。'],
+    ['IPv4', '(?:\\d{1,3}\\.){3}\\d{1,3}', 'g', '内网 192.168.1.100，公网 8.8.8.8。'],
+    ['中文', '[\\u4e00-\\u9fa5]+', 'g', 'Hello 世界，这是 mixed 文本。'],
+    ['HTML 标签', '<\\/?[a-zA-Z][^>]*>', 'g', '<div class="a">文字</div><br/>'],
+    ['空行', '^\\s*$', 'gm', '第一行\n\n第二行\n   \n第三行'],
+    ['重复词', '\\b(\\w+)\\s+\\1\\b', 'gi', 'This is is a test test case.'],
+    ['行尾空格', '[ \\t]+$', 'gm', '有空格的行   \n没空格的行\n还有一个 \t'],
+    ['括号内容', '\\(([^()]*)\\)', 'g', '备注（含税价），另一处（不含运费）'],
+    ['UUID', '[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}', 'gi',
+      'id: 3f2504e0-4f89-41d3-9a0c-0305e82c3301'],
+    ['车牌号', '[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼使领][A-HJ-NP-Z][A-HJ-NP-Z0-9]{4}[A-HJ-NP-Z0-9挂学警港澳]', 'g',
+      '京A12345，粤B9X8Y7，沪C00001。'],
+    ['密码强度', '(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)[^\\s]{8,}', 'g', 'Abc12345，weakpass，Str0ngPass!'],
+    ['连续空格', ' {2,}', 'g', '姓名    张三      部门  采购']
+  ];
+
+  // ---------- 语法速查 ----------
+  var CHEAT = [
+    ['字符类', [
+      ['\\d', '数字 0-9'], ['\\D', '非数字'], ['\\w', '字母数字下划线'],
+      ['\\W', '非字母数字下划线'], ['\\s', '空白字符'], ['\\S', '非空白字符'],
+      ['.', '任意字符（不含换行）'], ['[abc]', 'a 或 b 或 c'], ['[^abc]', '除 abc 之外'],
+      ['[a-z]', 'a 到 z 范围'], ['\\u4e00-\\u9fa5', '中文范围']
+    ]],
+    ['量词', [
+      ['*', '0 次或多次'], ['+', '1 次或多次'], ['?', '0 次或 1 次'],
+      ['{n}', '恰好 n 次'], ['{n,}', '至少 n 次'], ['{n,m}', 'n 到 m 次'],
+      ['*?', '懒惰匹配（最少）'], ['+?', '懒惰匹配（最少一个）']
+    ]],
+    ['分组与引用', [
+      ['(...)', '捕获分组'], ['(?:...)', '不捕获分组'], ['(?<name>...)', '命名分组'],
+      ['\\1', '反向引用第 1 组'], ['$1', '替换时引用第 1 组'], ['$&', '替换时引用整个匹配'],
+      ['$<name>', '替换时引用命名分组'], ['a|b', 'a 或 b']
+    ]],
+    ['断言', [
+      ['^', '行/串开头'], ['$', '行/串结尾'], ['\\b', '单词边界'], ['\\B', '非边界'],
+      ['(?=...)', '正向先行断言'], ['(?!...)', '负向先行断言'],
+      ['(?<=...)', '正向后行断言'], ['(?<!...)', '负向后行断言']
+    ]],
+    ['常用转义', [
+      ['\\.', '字面点号'], ['\\*', '字面星号'], ['\\\\', '字面反斜杠'],
+      ['\\n', '换行'], ['\\t', '制表符'], ['\\/', '斜杠']
+    ]]
+  ];
+
+  // ---------- 初始化 ----------
+  FLAGS.forEach(function(o){
+    var b = document.createElement('button');
+    b.className = 'flag' + (active.has(o.f) ? ' on' : '');
+    b.textContent = o.f;
+    b.title = o.tip;
+    b.addEventListener('click', function(){
+      if (active.has(o.f)) active.delete(o.f); else active.add(o.f);
+      b.classList.toggle('on', active.has(o.f));
+      run();
+    });
+    $('flags').appendChild(b);
+  });
+
+  var presetSel = $('preset');
+  PRESETS.forEach(function(p, i){
+    var opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = p[0];
+    presetSel.appendChild(opt);
+  });
+  presetSel.addEventListener('change', function(){
+    var p = PRESETS[+presetSel.value];
+    if (!p) return;
+    patEl.value = p[1];
+    active = new Set(p[2].split(''));
+    Array.prototype.forEach.call($('flags').children, function(b){
+      b.classList.toggle('on', active.has(b.textContent));
+    });
+    if (p[3]) textEl.value = p[3];
+    presetSel.value = '';
+    run();
+  });
+
+  var cheat = $('cheat');
+  CHEAT.forEach(function(sec){
+    var h = document.createElement('h4');
+    h.textContent = sec[0];
+    cheat.appendChild(h);
+    sec[1].forEach(function(item){
+      var b = document.createElement('button');
+      b.innerHTML = '<code></code><em></em>';
+      b.querySelector('code').textContent = item[0];
+      b.querySelector('em').textContent = item[1];
+      b.addEventListener('click', function(){ insertAtCaret(item[0]); });
+      cheat.appendChild(b);
+    });
+  });
+
+  function insertAtCaret(snippet){
+    var s = patEl.selectionStart || 0;
+    var e = patEl.selectionEnd || 0;
+    var v = patEl.value;
+    patEl.value = v.slice(0, s) + snippet + v.slice(e);
+    var pos = s + snippet.length;
+    patEl.focus();
+    patEl.setSelectionRange(pos, pos);
+    run();
+  }
+
+  // ---------- 工具函数 ----------
+  function esc(s){
+    return s.replace(/[&<>]/g, function(c){
+      return c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;';
+    });
+  }
+
+  function flagsStr(){
+    var order = ['g','i','m','s','u','y'];
+    return order.filter(function(f){ return active.has(f); }).join('');
+  }
+
+  function toast(msg, err){
+    var t = $('toast');
+    t.textContent = msg;
+    t.style.background = err ? '#8f2f2a' : 'rgba(23,25,30,.9)';
+    t.className = 'toast show';
+    clearTimeout(t._t);
+    t._t = setTimeout(function(){ t.className = 'toast'; }, 1900);
+  }
+
+  function copyText(s, okMsg){
+    if (!s) { toast('没有可复制的内容', true); return; }
+    var done = function(){ toast(okMsg); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(s).then(done).catch(function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = s;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch (e){ toast('复制失败，请手动选中', true); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  // ---------- 主逻辑 ----------
+  var lastMatches = [];
+  var lastRegex = null;
+
+  function run(){
+    var src = patEl.value;
+    var text = textEl.value;
+    var repl = replEl.value;
+
+    textStat.textContent = text.length.toLocaleString('en-US') + ' 字符';
+    lastMatches = [];
+    lastRegex = null;
+
+    if (!src){
+      patEl.classList.remove('bad');
+      statusEl.textContent = '';
+      statusEl.className = 'status';
+      matchStat.textContent = '';
+      replStat.textContent = '';
+      listEl.innerHTML = '<div class="empty">还没有匹配</div>';
+      previewEl.innerHTML = '<div class="empty">输入正则后这里是带高亮的文本</div>';
+      outEl.innerHTML = '<div class="empty">替换结果会显示在这里</div>';
+      return;
+    }
+
+    var re;
+    try {
+      re = new RegExp(src, flagsStr());
+      patEl.classList.remove('bad');
+    } catch (e){
+      patEl.classList.add('bad');
+      statusEl.textContent = '正则错误：' + e.message.replace(/^Invalid regular expression:\s*/, '');
+      statusEl.className = 'status err';
+      matchStat.textContent = '';
+      replStat.textContent = '';
+      listEl.innerHTML = '<div class="empty">正则写错了，先修一下</div>';
+      previewEl.innerHTML = '<div class="empty">—</div>';
+      outEl.innerHTML = '<div class="empty">—</div>';
+      return;
+    }
+
+    var t0 = performance.now();
+    var matches = [];
+    var truncated = false;
+
+    if (!re.global && !re.sticky){
+      var m0 = re.exec(text);
+      if (m0) matches.push(m0);
+    } else {
+      re.lastIndex = 0;
+      var m;
+      while ((m = re.exec(text)) !== null){
+        matches.push(m);
+        if (m[0] === '') re.lastIndex++;
+        if (matches.length >= MAX_MATCHES){ truncated = true; break; }
+      }
+    }
+    var cost = performance.now() - t0;
+
+    lastMatches = matches;
+    lastRegex = re;
+
+    // 状态行
+    statusEl.className = 'status';
+    var parts = ['匹配 <b>' + matches.length + '</b> 处', cost.toFixed(1) + ' ms'];
+    if (truncated) parts.push('已达 ' + MAX_MATCHES + ' 条上限');
+    if (!re.global && !re.sticky) parts.push('未开 g，只看第一处');
+    statusEl.innerHTML = parts.join(' · ');
+
+    matchStat.textContent = matches.length ? (matches.length + ' 处') : '无匹配';
+    renderList(matches, text);
+    renderPreview(matches, text);
+    renderReplace(re, text, repl);
+  }
+
+  function renderList(matches, text){
+    if (!matches.length){
+      listEl.innerHTML = '<div class="empty">没有匹配到内容</div>';
+      return;
+    }
+    var html = '';
+    var RENDER_MAX = 400;
+    var shownCount = Math.min(matches.length, RENDER_MAX);
+    for (var i = 0; i < shownCount; i++){
+      var m = matches[i];
+      var val = m[0];
+      var shown = val.length > 120 ? val.slice(0, 120) + '…' : val;
+      html += '<div class="hit" data-i="' + i + '">' +
+              '<span class="idx">' + (i + 1) + '</span>' +
+              (val === ''
+                ? '<span class="val-empty">（空匹配，零宽）</span>'
+                : '<code>' + esc(shown) + '</code>') +
+              '<span class="pos">' + m.index + '–' + (m.index + val.length) + '</span>';
+      var gs = '';
+      var named = m.groups ? Object.keys(m.groups) : [];
+      if (named.length){
+        named.forEach(function(k){
+          var v = m.groups[k];
+          gs += '<span class="g"><b>' + esc(k) + '</b>' +
+                (v === undefined ? '未参与' : esc(v)) + '</span>';
+        });
+      } else if (m.length > 1){
+        for (var g = 1; g < m.length; g++){
+          gs += m[g] === undefined
+            ? '<span class="g undef">#' + g + ' 未参与</span>'
+            : '<span class="g"><b>#' + g + '</b>' + esc(m[g].length > 40 ? m[g].slice(0, 40) + '…' : m[g]) + '</span>';
+        }
+      }
+      if (gs) html += '<div class="groups">' + gs + '</div>';
+      html += '</div>';
+    }
+    if (matches.length > RENDER_MAX){
+      html += '<div class="empty">仅列出前 ' + RENDER_MAX + ' 条，共 ' + matches.length + ' 条匹配（可用「复制匹配」导出全部）</div>';
+    }
+    listEl.innerHTML = html;
+  }
+
+  function renderPreview(matches, text){
+    if (!text){
+      previewEl.innerHTML = '<div class="empty">测试文本是空的</div>';
+      return;
+    }
+    if (!matches.length){
+      previewEl.innerHTML = '<span style="color:#8b9099">没有匹配，下面是原文：</span>\n' + esc(text);
+      return;
+    }
+    var LIMIT = 300000;
+    var clipped = text.length > LIMIT;
+    if (clipped) text = text.slice(0, LIMIT);
+    var html = '', last = 0;
+    for (var i = 0; i < matches.length; i++){
+      var m = matches[i];
+      var s = m.index, e = s + m[0].length;
+      if (s >= LIMIT) break;
+      if (s < last) continue;
+      html += esc(text.slice(last, s));
+      if (m[0] === ''){
+        html += '<mark class="zw" data-i="' + i + '"></mark>';
+      } else {
+        html += '<mark data-i="' + i + '">' + esc(text.slice(s, e)) + '</mark>';
+      }
+      last = e;
+    }
+    html += esc(text.slice(last));
+    if (clipped) html += '\n<span style="color:#8b9099">…（文本较长，高亮预览只显示前 30 万字符，匹配仍按全文计算）</span>';
+    previewEl.innerHTML = html;
+  }
+
+  function renderReplace(re, text, repl){
+    var out;
+    try {
+      out = text.replace(re, repl);
+    } catch (e){
+      replStat.textContent = '替换写法有误';
+      outEl.innerHTML = '<div class="empty">替换字符串出错：' + esc(e.message) + '</div>';
+      return;
+    }
+    var n = lastMatches.length;
+    replStat.textContent = n ? (n + ' 处') : '';
+    if (!text){
+      outEl.innerHTML = '<div class="empty">替换结果会显示在这里</div>';
+      return;
+    }
+    var changed = out !== text;
+    outEl.innerHTML = changed
+      ? esc(out)
+      : '<span style="color:#8b9099">替换后与原文相同</span>';
+  }
+
+  // ---------- 交互 ----------
+  var timer = null;
+  function schedule(){
+    clearTimeout(timer);
+    timer = setTimeout(run, 90);
+  }
+  patEl.addEventListener('input', schedule);
+  textEl.addEventListener('input', schedule);
+  replEl.addEventListener('input', schedule);
+
+  listEl.addEventListener('click', function(ev){
+    var hit = ev.target.closest('.hit');
+    if (!hit) return;
+    var i = +hit.dataset.i;
+    Array.prototype.forEach.call(listEl.children, function(c){ c.classList.remove('on'); });
+    hit.classList.add('on');
+    var mark = previewEl.querySelector('mark[data-i="' + i + '"]');
+    if (mark){
+      Array.prototype.forEach.call(previewEl.querySelectorAll('mark.on'), function(m){ m.classList.remove('on'); });
+      mark.classList.add('on');
+      mark.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  });
+
+  $('copyRe').addEventListener('click', function(){
+    if (!patEl.value) { toast('正则还是空的', true); return; }
+    copyText('/' + patEl.value + '/' + flagsStr(), '已复制正则');
+  });
+
+  $('copyHits').addEventListener('click', function(){
+    if (!lastMatches.length){ toast('没有匹配结果', true); return; }
+    var lines = lastMatches.map(function(m){ return m[0]; }).join('\n');
+    copyText(lines, '已复制 ' + lastMatches.length + ' 条匹配');
+  });
+
+  $('copyOut').addEventListener('click', function(){
+    if (!lastRegex){
+      toast('先把正则写对', true);
+      return;
+    }
+    copyText(textEl.value.replace(lastRegex, replEl.value), '已复制替换结果');
+  });
+
+  $('clearBtn').addEventListener('click', function(){
+    patEl.value = '';
+    textEl.value = '';
+    replEl.value = '';
+    patEl.focus();
+    run();
+  });
+
+  // 初始示例
+  patEl.value = '(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})';
+  textEl.value = '合同签订日 2026-12-02，约定付款日 2026-12-20，最晚不迟于 2027-01-05。\n联系人 13812345678，邮箱 finance@example.com，合同金额 1,234,567.89 元。';
+  replEl.value = '$<year>年$<month>月$<day>日';
+  run();
+})();
+</script>
+</body>
+</html>

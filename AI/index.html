@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工具集 · AI 生成</title>
+<style>
+  :root{
+    --bg:#f5f4f0;
+    --card:#ffffff;
+    --ink:#17191e;
+    --ink2:#4a5058;
+    --muted:#8b9099;
+    --line:#e6e3db;
+    --accent:#0e5b46;
+    --accent-soft:#e8f2ee;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font:14.5px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:46px 18px 70px;
+    min-height:100vh;
+  }
+  .wrap{max-width:1000px;margin:0 auto}
+
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:9px;color:var(--accent);font-size:12.5px;letter-spacing:1.2px}
+  .brand i{
+    width:7px;height:7px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 4px var(--accent-soft);
+  }
+  h1{font-size:25px;font-weight:600;letter-spacing:.5px;margin-top:9px}
+  .sub{color:var(--muted);font-size:13px;margin-top:6px}
+  .count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px;padding-bottom:4px}
+  .count b{color:var(--ink2);font-weight:600}
+
+  .search{
+    margin:24px 0 8px;position:relative;
+  }
+  .search input{
+    width:100%;border:1px solid var(--line);border-radius:11px;background:#fff;
+    padding:11px 14px 11px 40px;font-size:14px;color:var(--ink);outline:0;
+    font-family:inherit;transition:.16s;
+  }
+  .search input::placeholder{color:#b3b6bb}
+  .search input:focus{border-color:#b9cfc5;box-shadow:0 0 0 3px var(--accent-soft)}
+  .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:#a7abae;fill:none;stroke-width:1.8}
+  .search kbd{
+    position:absolute;right:12px;top:50%;transform:translateY(-50%);
+    font-family:inherit;font-size:11px;color:#a7abae;border:1px solid var(--line);
+    border-radius:5px;padding:1px 6px;background:#fbfaf7;
+  }
+
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(288px,1fr));
+    gap:14px;margin-top:16px;
+  }
+  .card{
+    display:flex;flex-direction:column;gap:10px;
+    background:var(--card);border:1px solid var(--line);border-radius:13px;
+    padding:16px 17px 14px;text-decoration:none;color:inherit;
+    transition:.18s;position:relative;overflow:hidden;
+    box-shadow:0 1px 2px rgba(23,25,30,.035);
+  }
+  .card::after{
+    content:"";position:absolute;right:14px;top:17px;width:16px;height:16px;
+    background:no-repeat center/14px 14px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3b6bb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M9 7h8v8'/%3E%3C/svg%3E");
+    opacity:0;transition:.18s;
+  }
+  .card:hover{
+    border-color:#cfe0d8;transform:translateY(-2px);
+    box-shadow:0 10px 24px -14px rgba(14,91,70,.45);
+  }
+  .card:hover::after{opacity:1;transform:translate(2px,-2px)}
+  .card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  .top{display:flex;align-items:center;gap:11px}
+  .ico{
+    width:36px;height:36px;border-radius:10px;flex:none;
+    background:var(--accent-soft);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .ico svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .name{font-size:15px;font-weight:600;letter-spacing:.2px;color:var(--ink)}
+  .desc{font-size:12.8px;color:var(--ink2);line-height:1.6;min-height:2.6em}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:2px}
+  .tag{
+    font-size:11px;color:var(--accent);background:var(--accent-soft);
+    border-radius:20px;padding:2px 9px;letter-spacing:.3px;
+  }
+  .meta{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  .none{
+    grid-column:1/-1;text-align:center;color:var(--muted);font-size:13.5px;
+    padding:48px 0;
+  }
+  footer{
+    margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    color:#a7a9ad;font-size:11.8px;
+  }
+  footer span{display:flex;align-items:center;gap:6px}
+  footer code{
+    font-family:Consolas,Menlo,monospace;font-size:11px;color:#8b9099;
+    background:#efeee9;border-radius:4px;padding:1px 5px;
+  }
+
+  @media (max-width:560px){
+    body{padding:30px 14px 50px}
+    h1{font-size:22px}
+    .grid{grid-template-columns:1fr}
+    .search kbd{display:none}
+    .desc{min-height:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand"><i></i>AI 生成</div>
+      <h1>工具集</h1>
+      <p class="sub">都是单文件网页，双击即可用，数据不出本机。</p>
+    </div>
+    <div class="count" id="count"></div>
+  </header>
+
+  <div class="search">
+    <svg viewbox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" placeholder="搜索工具名或功能，例如 拆分、JSON、大写" autocomplete="off" spellcheck="false">
+    <kbd>/</kbd>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    <span>共 <b id="total"></b> 个工具 · 全部离线运行</span>
+    <span>新增工具：把文件放进本目录，再在页面源码的 <code>TOOLS</code> 数组里加一行</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  // 新增工具：往这里加一行即可（href 是文件名，tag 是分类，size/date 仅用于展示）
+  var TOOLS = [
+    {
+      name:'小说阅读器', file:'小说阅读器.html', tag:'文档',
+      desc:'小说阅读器',
+      size:'47.4 KB', date:'2026-07-13',
+      icon:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+      keys:'小说 阅读器'
+    },
+    {
+      name:'Markdown 阅读器', file:'MD阅读器.html', tag:'文档',
+      desc:'把 Markdown 拖进来直接读，标题、表格、代码块都有排版',
+      size:'22 KB', date:'2026-08-11',
+      icon:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15V9l3 3 3-3v6"/><path d="M17 9v6M15 13l2 2 2-2"/>',
+      keys:'markdown md 阅读 预览 文档'
+    },
+    {
+      name:'JSON 阅读器', file:'JSON阅读器.html', tag:'开发',
+      desc:'粘贴或拖入 JSON，格式化、折叠展开，快速看清层级结构。',
+      size:'14 KB', date:'2026-10-13',
+      icon:'<path d="M9 4C6 4 6 7 6 8s0 4-3 4c3 0 3 3 3 4s0 4 3 4"/><path d="M15 4c3 0 3 3 3 4s0 4 3 4c-3 0-3 3-3 4s0 4-3 4"/>',
+      keys:'json 格式化 折叠 接口 数据'
+    },
+    {
+      name:'M3U8 播放器', file:'m3u8播放器.html', tag:'媒体',
+      desc:'粘贴 m3u8 链接直接播放，支持进度、倍速和清晰度切换。',
+      size:'19 KB', date:'2026-12-01',
+      icon:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',
+      keys:'m3u8 视频 播放 hls 流'
+    },
+    {
+      name:'PDF 工具', file:'PDF工具.html', tag:'文档',
+      desc:'合并、拆分、删页、旋转；加页码、水印、打开密码；可导出文本或 Word。',
+      size:'2.5 MB', date:'2026-12-02',
+      icon:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+      keys:'pdf 合并 拆分 删页 旋转 排序 页码 水印 密码 加密 文本 word'
+    },
+    {
+      name:'正则表达式工具', file:'正则表达式工具.html', tag:'文本',
+      desc:'实时匹配、分组高亮、替换预览，内置 19 条常用正则和语法速查。',
+      size:'26 KB', date:'2026-12-02',
+      icon:'<path d="M8 6 3 12l5 6"/><path d="m16 6 5 6-5 6"/><path d="M14 4l-4 16"/>',
+      keys:'regex 正则 匹配 替换 分组 校验'
+    },
+    {
+      name:'金额大写转换', file:'金额大写转换.html', tag:'转换',
+      desc:'小写金额转中文大写，带核对与票据日期写法，适合合同、报销单。',
+      size:'15 KB', date:'2026-12-02',
+      icon:'<path d="M7 6h10M7 10h10M12 6v12"/><path d="M8 14h8M12 18v3"/>',
+      keys:'金额 大写 人民币 财务 合同 发票 税'
+    }
+  ];
+
+  var grid = document.getElementById('grid');
+  var q = document.getElementById('q');
+  var countEl = document.getElementById('count');
+  var totalEl = document.getElementById('total');
+
+  totalEl.textContent = TOOLS.length;
+  countEl.innerHTML = '共 <b>' + TOOLS.length + '</b> 个';
+
+  function render(list){
+    if (!list.length){
+      grid.innerHTML = '<div class="none">没有匹配的工具，换个关键词试试</div>';
+      countEl.innerHTML = '共 <b>' + TOOLS.length + '</b> 个';
+      return;
+    }
+    grid.innerHTML = list.map(function(t){
+      var href = encodeURI(t.file);
+      return '<a class="card" href="' + href + '" target="_blank" rel="noopener">' +
+        '<div class="top">' +
+          '<span class="ico"><svg viewBox="0 0 24 24">' + t.icon + '</svg></span>' +
+          '<span class="name">' + t.name + '</span>' +
+        '</div>' +
+        '<p class="desc">' + t.desc + '</p>' +
+        '<div class="foot">' +
+          '<span class="tag">' + t.tag + '</span>' +
+          '<span class="meta">' + t.size + ' · ' + t.date + '</span>' +
+        '</div>' +
+      '</a>';
+    }).join('');
+    countEl.innerHTML = list.length === TOOLS.length
+      ? '共 <b>' + TOOLS.length + '</b> 个'
+      : '筛出 <b>' + list.length + '</b> / ' + TOOLS.length;
+  }
+
+  function filter(){
+    var kw = q.value.trim().toLowerCase();
+    if (!kw){ render(TOOLS); return; }
+    var list = TOOLS.filter(function(t){
+      return (t.name + ' ' + t.desc + ' ' + t.tag + ' ' + t.keys).toLowerCase().indexOf(kw) >= 0;
+    });
+    render(list);
+    var first = grid.querySelector('.card');
+    Array.prototype.forEach.call(grid.querySelectorAll('.card'), function(c){ c.classList.remove('first'); });
+    if (first) first.classList.add('first');
+  }
+
+  q.addEventListener('input', filter);
+
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === '/' && document.activeElement !== q){
+      ev.preventDefault();
+      q.focus();
+      q.select();
+    } else if (ev.key === 'Escape'){
+      if (q.value){ q.value = ''; filter(); }
+      q.blur();
+    } else if (ev.key === 'Enter' && document.activeElement === q){
+      var c = grid.querySelector('.card');
+      if (c) c.click();
+    }
+  });
+
+  render(TOOLS);
+})();
+</script>
+</body>
+</html>

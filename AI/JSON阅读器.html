@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON 阅读器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f3f5f9;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #1e293b;
+  }
+  .app {
+    width: 100%;
+    max-width: 1300px;
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,.15);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .header {
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    border-bottom: 1px solid #e9eef2;
+  }
+  .title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    background: linear-gradient(135deg,#0f172a,#334155);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .title small {
+    -webkit-text-fill-color: #64748b;
+    font-size: .8rem;
+    font-weight: 500;
+    margin-left: 8px;
+  }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    background: #fff;
+    border: 1px solid #d0d9e8;
+    padding: 8px 16px;
+    border-radius: 40px;
+    font-size: .85rem;
+    font-weight: 500;
+    color: #1e293b;
+    cursor: pointer;
+    transition: all .15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: #f8fafc; border-color: #b9c7da; }
+  .btn-primary { background: #1e293b; border-color: #1e293b; color: #fff; }
+  .btn-primary:hover { background: #0f172a; border-color: #0f172a; }
+  .btn-danger { color: #b91c1c; border-color: #fecaca; }
+  .btn-danger:hover { background: #fef2f2; }
+  .main {
+    display: flex;
+    height: 620px;
+    max-height: 75vh;
+  }
+  .col { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .col-left { border-right: 1px solid #e9eef2; }
+  .col-head {
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: #64748b;
+    border-bottom: 1px solid #f1f5f9;
+    background: #fafbfc;
+  }
+  .badge {
+    font-size: .72rem;
+    padding: 3px 10px;
+    border-radius: 30px;
+    background: #f1f5f9;
+    color: #475569;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  .badge.valid { background: #dcfce7; color: #166534; }
+  .badge.invalid { background: #fee2e2; color: #991b1b; }
+  textarea {
+    width: 100%;
+    flex: 1;
+    padding: 18px 20px;
+    font-family: 'SF Mono', Consolas, 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    border: none;
+    resize: none;
+    outline: none;
+    background: #fff;
+    color: #0b1e33;
+    tab-size: 2;
+    white-space: pre;
+    overflow: auto;
+  }
+  textarea::placeholder { color: #9aa9bb; font-style: italic; }
+  .viewer {
+    flex: 1;
+    padding: 18px 20px;
+    overflow: auto;
+    font-family: 'SF Mono', Consolas, 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    white-space: pre;
+    background: #fff;
+  }
+  /* 语法高亮 */
+  .k { color: #0b5e8a; }           /* key */
+  .s { color: #0f7b4e; }           /* string */
+  .n { color: #b45309; }           /* number */
+  .b { color: #9f1239; font-weight: 500; } /* boolean */
+  .z { color: #6b21a5; font-weight: 500; } /* null */
+  .p { color: #64748b; }           /* punctuation */
+  .placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #94a3b8;
+    font-style: italic;
+    gap: 12px;
+    font-family: -apple-system, sans-serif;
+  }
+  .error-box {
+    background: #fef2f2;
+    color: #b91c1c;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-family: monospace;
+    font-size: 13px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .footer {
+    padding: 12px 28px;
+    background: #f8fafc;
+    border-top: 1px solid #e9eef2;
+    font-size: .78rem;
+    color: #62748c;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  kbd {
+    background: #eef2f6;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: monospace;
+    font-size: .72rem;
+    border: 1px solid #d0d9e8;
+    color: #1e293b;
+  }
+  @media (max-width: 800px) {
+    .main { flex-direction: column; height: auto; }
+    .col-left { border-right: none; border-bottom: 1px solid #e9eef2; }
+    textarea, .viewer { min-height: 260px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="title">JSON 阅读器 <small>实时解析 · 语法高亮</small></div>
+    <div class="actions">
+      <button class="btn" id="btnFormat">格式化</button>
+      <button class="btn" id="btnMinify">压缩</button>
+      <button class="btn btn-danger" id="btnClear">清空</button>
+      <button class="btn btn-primary" id="btnSample">示例</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- 左侧：输入 -->
+    <div class="col col-left">
+      <div class="col-head">
+        <span>输入 JSON</span>
+        <span class="badge" id="statusBadge">等待输入</span>
+      </div>
+      <textarea id="input" placeholder="在此粘贴或输入 JSON…&#10;例如：{"name":"JSON 阅读器","version":1.0}" spellcheck="false"></textarea>
+    </div>
+
+    <!-- 右侧：预览 -->
+    <div class="col">
+      <div class="col-head">
+        <span>格式化预览</span>
+        <span class="badge" id="validBadge">—</span>
+      </div>
+      <div class="viewer" id="viewer">
+        <div class="placeholder">
+          <svg width="44" height="44" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          <span>有效的 JSON 将显示在这里</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div><kbd>Ctrl</kbd>+<kbd>I</kbd> 格式化 · <kbd>Ctrl</kbd>+<kbd>M</kbd> 压缩 · <kbd>Ctrl</kbd>+<kbd>U</kbd> 清空</div>
+    <div>本地运行 · 数据不会上传</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var inputEl = document.getElementById('input');
+  var viewerEl = document.getElementById('viewer');
+  var statusBadge = document.getElementById('statusBadge');
+  var validBadge = document.getElementById('validBadge');
+
+  var currentParsed = null;
+  var currentValid = false;
+
+  /* ---------- 工具函数 ---------- */
+
+  // HTML 转义
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /* ---------- 核心：把 JSON 对象转成高亮 HTML ---------- */
+  // 直接用 JSON.stringify 得到格式化文本，再用正则高亮
+  // 为避免 XSS，先对字符串做 HTML 转义，再高亮。
+  // 转义后引号变成 &quot;，所以正则要匹配 &quot; 开头结尾的字符串。
+
+  function highlight(escapedJson) {
+    // escapedJson 是已经 HTML 转义过的 JSON 文本
+    // 双引号现在是 &quot;，冒号是 :，逗号是 ,
+    // 我们对整个字符串做一次替换，匹配：
+    //   1. 字符串： &quot;...&quot;  （注意里面可能包含 &amp; 等）
+    //   2. 数字、true、false、null
+    //   3. 键名（后面紧跟冒号）
+    //
+    // 为了简化，我们用一个正则从整体上匹配：
+    //   - &quot;(?:[^&]|&(?!quot;))*?&quot;  匹配字符串（不包含未转义的引号）
+    //   但实际上 &quot; 是 6 个字符，内部内容不可能出现完整的 &quot; 序列（除非原文就是 &quot;，但转义后变成 &amp;quot;）
+    //   所以可以用更简单的： &quot;.*?&quot; 但 . 不匹配换行，JSON 字符串内没有换行（有 \n 转义）
+    //   所以 /&quot;.*?&quot;/g 可以匹配所有字符串（键和值）。
+    //
+    // 然后判断是否是键：后面跟 :（冒号）
+    //
+    // 同时匹配数字、true/false/null。
+
+    // 更稳妥的方式：对整个 escapedJson 逐段处理。
+    // 我们使用一个正则，按顺序匹配：
+    //   (1) &quot;...&quot;  字符串（可能后面有冒号表示键）
+    //   (2) -?\d+(\.\d+)?([eE][+-]?\d+)?  数字
+    //   (3) true|false
+    //   (4) null
+    //   (5) 其他标点（括号、冒号、逗号）保持不变
+
+    var regex = /&quot;.*?&quot;|(-?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?)|\b(true|false)\b|\b(null)\b/g;
+
+    return escapedJson.replace(regex, function (match, num, bool, nul) {
+      if (num !== undefined) {
+        return '<span class="n">' + match + '</span>';
+      }
+      if (bool !== undefined) {
+        return '<span class="b">' + match + '</span>';
+      }
+      if (nul !== undefined) {
+        return '<span class="z">' + match + '</span>';
+      }
+      // 字符串：&quot;...&quot;
+      // 判断后面是否紧跟着冒号（允许空白），如果是键
+      // 但 replace 回调无法轻易看到后面的内容，所以我们换一种方式：
+      // 先给所有字符串加 span，之后再单独把键的 span class 改成 k。
+      // 或者：在替换时用捕获组判断？不行，正则里没法看后面。
+      // 简单方案：先统一加 s（字符串）类，之后再用正则把 &quot;...&quot; 后面紧跟冒号的改成 k（键）。
+      return '<span class="s">' + match + '</span>';
+    }).replace(/(<span class="s">.*?<\/span>)(\s*:)/g, function (_, strSpan, colon) {
+      // 把字符串 span 的 class 从 s 改成 k
+      return strSpan.replace('class="s"', 'class="k"') + colon;
+    });
+  }
+
+  /* ---------- 渲染 ---------- */
+
+  function render() {
+    var raw = inputEl.value.trim();
+
+    // 空输入
+    if (!raw) {
+      viewerEl.innerHTML =
+        '<div class="placeholder">' +
+        '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">' +
+        '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>' +
+        '<polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/>' +
+        '<line x1="16" y1="17" x2="8" y2="17"/></svg>' +
+        '<span>有效的 JSON 将显示在这里</span></div>';
+      statusBadge.textContent = '等待输入';
+      statusBadge.className = 'badge';
+      validBadge.textContent = '—';
+      validBadge.className = 'badge';
+      currentParsed = null;
+      currentValid = false;
+      return;
+    }
+
+    try {
+      var parsed = JSON.parse(raw);
+      currentParsed = parsed;
+      currentValid = true;
+
+      // 格式化
+      var formatted = JSON.stringify(parsed, null, 2);
+      // 先转义 HTML
+      var escaped = escapeHtml(formatted);
+      // 再高亮
+      var html = highlight(escaped);
+      viewerEl.innerHTML = html;
+
+      statusBadge.textContent = '有效';
+      statusBadge.className = 'badge valid';
+      validBadge.textContent = '✓ 有效 JSON';
+      validBadge.className = 'badge valid';
+    } catch (e) {
+      currentParsed = null;
+      currentValid = false;
+
+      viewerEl.innerHTML = '<div class="error-box"><strong>❌ 解析错误</strong>\n\n' +
+        escapeHtml(e.message) + '</div>';
+
+      statusBadge.textContent = '无效';
+      statusBadge.className = 'badge invalid';
+      validBadge.textContent = '✗ 无效 JSON';
+      validBadge.className = 'badge invalid';
+    }
+  }
+
+  /* ---------- 按钮操作 ---------- */
+
+  function formatJSON() {
+    if (currentValid && currentParsed !== null) {
+      inputEl.value = JSON.stringify(currentParsed, null, 2);
+      render();
+    } else {
+      // 尝试解析并格式化
+      var raw = inputEl.value.trim();
+      if (!raw) return;
+      try {
+        var p = JSON.parse(raw);
+        inputEl.value = JSON.stringify(p, null, 2);
+        render();
+      } catch (e) {
+        // 无效则不动
+      }
+    }
+  }
+
+  function minifyJSON() {
+    try {
+      var raw = inputEl.value.trim();
+      if (!raw) return;
+      var p = JSON.parse(raw);
+      inputEl.value = JSON.stringify(p);
+      render();
+    } catch (e) {}
+  }
+
+  function clearAll() {
+    inputEl.value = '';
+    render();
+    inputEl.focus();
+  }
+
+  function loadSample() {
+    var sample = {
+      name: 'JSON 阅读器',
+      version: '1.0.0',
+      description: '一个简洁的网页版 JSON 格式化与高亮工具',
+      features: ['实时验证', '语法高亮', '格式化/压缩', '快捷键支持'],
+      author: {
+        name: 'Demo',
+        email: 'demo@example.com',
+        active: true
+      },
+      stats: {
+        downloads: 12800,
+        rating: 4.8,
+        tags: ['json', 'viewer', 'formatter']
+      },
+      config: {
+        theme: 'light',
+        autoSave: false,
+        indent: 2
+      },
+      nullValue: null,
+      isAwesome: true
+    };
+    inputEl.value = JSON.stringify(sample, null, 2);
+    render();
+  }
+
+  /* ---------- 事件绑定 ---------- */
+
+  inputEl.addEventListener('input', render);
+  document.getElementById('btnFormat').addEventListener('click', formatJSON);
+  document.getElementById('btnMinify').addEventListener('click', minifyJSON);
+  document.getElementById('btnClear').addEventListener('click', clearAll);
+  document.getElementById('btnSample').addEventListener('click', loadSample);
+
+  // 快捷键
+  window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey) {
+      var k = e.key.toLowerCase();
+      if (k === 'i') { e.preventDefault(); formatJSON(); }
+      else if (k === 'm') { e.preventDefault(); minifyJSON(); }
+      else if (k === 'u') { e.preventDefault(); clearAll(); }
+    }
+  });
+
+  /* ---------- 启动 ---------- */
+
+  loadSample();
+})();
+</script>
+</body>
+</html>
