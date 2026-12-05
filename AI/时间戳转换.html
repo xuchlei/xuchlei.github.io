@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>时间戳转换</title>
+<style>
+  :root{
+    --bg:#f4f3ef;
+    --card:#fff;
+    --ink:#191b20;
+    --ink2:#4b5159;
+    --muted:#8d929a;
+    --line:#e5e2da;
+    --accent:#0e5b46;
+    --accent-soft:#e9f2ee;
+    --warn:#b45309;
+    --radius:14px;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:38px 18px 60px;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  header{margin-bottom:20px}
+  h1{font-size:23px;font-weight:600;letter-spacing:.4px}
+  .sub{color:var(--muted);font-size:13.5px;margin-top:7px;line-height:1.65}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:19px 21px;margin-bottom:13px;
+    box-shadow:0 1px 2px rgba(23,25,30,.03),0 8px 24px -18px rgba(23,25,30,.25);
+  }
+  .lab{font-size:12px;letter-spacing:1.1px;color:var(--muted)}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .btn{
+    border:1px solid var(--line);background:#fff;color:var(--ink2);
+    font-size:12.5px;padding:6px 13px;border-radius:8px;cursor:pointer;
+    transition:.15s;white-space:nowrap;font-family:inherit;
+  }
+  .btn:hover{background:var(--accent-soft);border-color:#cfe0d8;color:var(--accent)}
+  .btn.done{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.ghost{padding:5px 11px}
+
+  .big{
+    font-family:var(--mono);font-size:36px;font-weight:600;letter-spacing:.8px;
+    font-variant-numeric:tabular-nums;margin-top:10px;word-break:break-all;line-height:1.25;
+  }
+  .big small{font-size:14px;font-weight:400;color:var(--muted);letter-spacing:0;margin-left:9px}
+  .nowline{
+    margin-top:8px;font-size:12.5px;color:var(--muted);
+    font-family:var(--mono);line-height:1.95;word-break:break-all;
+  }
+  .nowline b{color:var(--ink2);font-weight:500}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .chip{
+    border:1px solid var(--line);background:#fbfaf7;color:var(--ink2);
+    font-size:12.5px;padding:4px 10px;border-radius:20px;cursor:pointer;
+    transition:.15s;font-family:inherit;
+  }
+  .chip:hover{background:var(--accent-soft);border-color:#cfe0d8;color:var(--accent)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  input[type=text],input[type=datetime-local],textarea{
+    width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 13px;
+    font-family:var(--mono);font-size:15px;color:var(--ink);background:#fff;
+    outline:0;transition:.15s;
+  }
+  input[type=text]::placeholder,textarea::placeholder{color:#c8c5bc;font-family:inherit;font-size:13.5px}
+  input[type=text]:focus,input[type=datetime-local]:focus,textarea:focus{
+    border-color:#b9cfc5;box-shadow:0 0 0 3px var(--accent-soft);
+  }
+  textarea{min-height:116px;resize:vertical;line-height:1.85;font-size:13.5px}
+
+  .rows{margin-top:13px;border-top:1px solid var(--line)}
+  .row{
+    display:flex;gap:14px;align-items:baseline;padding:8px 2px;
+    border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s;
+  }
+  .row:last-child{border-bottom:0}
+  .row:hover{background:#fbfaf7}
+  .k{width:96px;flex:none;font-size:12.5px;color:var(--muted)}
+  .v{flex:1;min-width:0;font-family:var(--mono);font-size:13.5px;color:var(--ink);word-break:break-all}
+  .v.em{color:var(--accent);font-weight:600}
+  .v.dim{color:var(--muted)}
+  .ph{color:#c8c5bc;font-family:inherit;font-size:13.5px;padding:14px 0}
+
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11.5px;color:var(--muted);font-weight:500;letter-spacing:.8px}
+  td{font-family:var(--mono);word-break:break-all}
+  td.note{font-family:inherit;color:var(--muted);font-size:12px;white-space:nowrap}
+
+  details.rules{padding:0;overflow:hidden}
+  summary{padding:16px 21px;cursor:pointer;font-size:14px;color:var(--ink2);list-style:none;user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";float:right;color:var(--muted);font-size:16px}
+  details[open] summary::after{content:"−"}
+  .rules-body{padding:15px 21px 19px;border-top:1px solid var(--line)}
+  .rules-body dl{font-size:13.5px;line-height:1.85;color:var(--ink2)}
+  .rules-body dt{color:var(--ink);font-weight:600;margin-top:10px}
+  .rules-body dt:first-child{margin-top:0}
+  .rules-body code{font-family:var(--mono);font-size:12.5px;background:#f2f1ec;border-radius:4px;padding:1px 5px}
+
+  footer{text-align:center;color:#a9abb0;font-size:12px;margin-top:24px;line-height:1.8}
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,8px);
+    background:#191b20;color:#fff;font-size:13px;padding:9px 18px;border-radius:9px;
+    opacity:0;pointer-events:none;transition:.22s;z-index:9;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:560px){
+    body{padding:24px 12px 46px}
+    .big{font-size:27px}
+    .k{width:78px;font-size:12px}
+    .v{font-size:12.5px}
+    .card{padding:16px 15px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>时间戳转换</h1>
+    <p class="sub">Unix 时间戳与日期时间互转，自动识别秒 / 毫秒 / 微秒，支持批量。全部在本机计算，不联网。</p>
+  </header>
+
+  <section class="card">
+    <div class="head">
+      <span class="lab">当前时间戳</span>
+      <div style="display:flex;gap:7px">
+        <button class="chip on" id="unitS" type="button">秒</button>
+        <button class="chip" id="unitMs" type="button">毫秒</button>
+        <button class="btn" id="copyNow" type="button">复制</button>
+      </div>
+    </div>
+    <div class="big" id="nowBig">—</div>
+    <div class="nowline" id="nowLine"></div>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <span class="lab">时间戳 → 日期</span>
+      <button class="btn" id="clearTs" type="button">清空</button>
+    </div>
+    <div style="margin-top:10px">
+      <input id="tsIn" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="粘贴时间戳，10 位是秒，13 位是毫秒">
+    </div>
+    <div class="chips" id="tsChips"></div>
+    <div class="rows" id="tsRows"></div>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <span class="lab">日期 → 时间戳</span>
+      <button class="btn" id="copyDt" type="button">复制秒</button>
+    </div>
+    <div style="margin-top:10px">
+      <input id="dtIn" type="datetime-local" step="1">
+    </div>
+    <div class="chips"><button class="chip" id="dtNow" type="button">此刻</button></div>
+    <div class="rows" id="dtRows"></div>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <span class="lab">批量转换</span>
+      <div style="display:flex;gap:7px">
+        <button class="btn" id="bulkRun" type="button">转换</button>
+        <button class="btn" id="bulkCopy" type="button">复制结果</button>
+      </div>
+    </div>
+    <div style="margin-top:10px">
+      <textarea id="bulk" spellcheck="false" placeholder="每行一个，时间戳或日期都行：&#10;1764899568&#10;1764899568123&#10;2026-12-05 12:32:48&#10;2026/12/05"></textarea>
+    </div>
+    <div id="bulkOut"></div>
+  </section>
+
+  <details class="card rules">
+    <summary>几个容易踩的点</summary>
+    <div class="rules-body">
+      <dl>
+        <dt>秒还是毫秒</dt>
+        <dd>Unix 时间戳标准单位是秒，10 位（如 <code>1764899568</code>）。Java、JS 的 <code>Date.now()</code>、MySQL 的 datetime 走毫秒，13 位。这里按位数自动判断，也可以手动认。</dd>
+        <dt>时区</dt>
+        <dd>时间戳本身不带时区，它记录的是 UTC 起点的秒数。同一串数字在任何地方都指同一瞬间，只是显示成本地时间会不一样。页面里本地时间取你系统时区，UTC 那行永远一致。</dd>
+        <dt>2038 问题</dt>
+        <dd>32 位有符号整数最大到 <code>2147483647</code>，对应 2038-01-19 03:14:07 UTC，再往后就会溢出。现在的 64 位系统没这问题，但老设备、老数据库字段仍可能卡在这。</dd>
+        <dt>闰秒</dt>
+        <dd>Unix 时间戳按每天 86400 秒硬算，不认闰秒。所以跟天文时间会有几十秒的历史偏差，日常使用可以忽略。</dd>
+        <dt>精度</dt>
+        <dd>16 位是微秒、19 位是纳秒，浏览器数字精度只到 2^53（约 9×10¹⁵），纳秒级别会丢末尾几位，别拿它做精确比对。</dd>
+      </dl>
+    </div>
+  </details>
+
+  <footer>全部在本机浏览器内计算，不联网、不上传任何数据</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var WEEK = ['周日','周一','周二','周三','周四','周五','周六'];
+  var WEEK_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var MON_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function pad(n, len){
+    n = String(n);
+    while (n.length < (len || 2)) n = '0' + n;
+    return n;
+  }
+  function fmtLocal(d, withMs){
+    var s = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+            pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    return withMs ? s + '.' + pad(d.getMilliseconds(), 3) : s;
+  }
+  function fmtUTC(d, withMs){
+    var s = d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' +
+            pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds());
+    return withMs ? s + '.' + pad(d.getUTCMilliseconds(), 3) : s;
+  }
+  function offsetMin(d){
+    // 东八区返回 +480
+    return -d.getTimezoneOffset();
+  }
+  function offsetStr(d){
+    var off = offsetMin(d), sign = off >= 0 ? '+' : '-';
+    off = Math.abs(off);
+    return sign + pad(Math.floor(off / 60)) + ':' + pad(off % 60);
+  }
+  function tzName(){
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || '本地时区'; }
+    catch (e) { return '本地时区'; }
+  }
+  function fmtISO(d){
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' +
+           pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) + '.' +
+           pad(d.getMilliseconds(), 3) + offsetStr(d);
+  }
+  function fmtRFC(d){
+    return WEEK_EN[d.getDay()] + ', ' + pad(d.getDate()) + ' ' + MON_EN[d.getMonth()] + ' ' +
+           d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' +
+           pad(d.getSeconds()) + ' ' + offsetStr(d).replace(':', '');
+  }
+  function relTime(d){
+    var diff = (Date.now() - d.getTime()) / 1000;
+    var future = diff < 0;
+    var s = Math.abs(diff), out;
+    if (s < 1) return '就是现在';
+    if (s < 60) out = Math.floor(s) + ' 秒';
+    else if (s < 3600) out = Math.floor(s / 60) + ' 分钟';
+    else if (s < 86400) out = Math.floor(s / 3600) + ' 小时';
+    else if (s < 86400 * 30) out = Math.floor(s / 86400) + ' 天';
+    else if (s < 86400 * 365) out = Math.floor(s / (86400 * 30)) + ' 个月';
+    else out = (s / (86400 * 365)).toFixed(1) + ' 年';
+    return future ? out + '后' : out + '前';
+  }
+
+  // 按位数判断单位：<=10 秒、11-13 毫秒、14-16 微秒、17-19 纳秒
+  function parseTs(raw){
+    var s = String(raw).trim().replace(/[,_\s]/g, '');
+    if (!/^-?\d+$/.test(s)) return null;
+    var neg = s.charAt(0) === '-';
+    var digits = neg ? s.slice(1) : s;
+    var n = digits.length, ms, unit;
+    if (n === 0) return null;
+    if (n <= 10)      { ms = Number(s) * 1000; unit = '秒'; }
+    else if (n <= 13) { ms = Number(s);        unit = '毫秒'; }
+    else if (n <= 16) { ms = Number(s) / 1e3;  unit = '微秒'; }
+    else if (n <= 19) { ms = Number(s) / 1e6;  unit = '纳秒'; }
+    else return null;
+    var d = new Date(ms);
+    if (isNaN(d.getTime())) return null;
+    return { ms: ms, unit: unit, date: d };
+  }
+
+  // 日期字符串解析：纯日期按本地 0 点算，避免被当成 UTC
+  function parseDateStr(raw){
+    var s = String(raw).trim();
+    if (!s) return null;
+    var m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
+    if (m) {
+      var d0 = new Date(+m[1], +m[2] - 1, +m[3]);
+      return isNaN(d0.getTime()) ? null : d0;
+    }
+    var t = s.replace(/\//g, '-').replace(/\s+/, 'T').replace(/\s+$/, '');
+    var d = new Date(t);
+    if (isNaN(d.getTime())) d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  /* ---------- 提示 ---------- */
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function toast(msg){
+    if (toastTimer) clearTimeout(toastTimer);
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1600);
+  }
+  function copyText(t){
+    if (!t) return;
+    var done = function(){ toast('已复制'); };
+    var fallback = function(){
+      var ta = document.createElement('textarea');
+      ta.value = t;
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败'); }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(t).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+  function flashBtn(btn, text){
+    var old = btn.textContent;
+    btn.textContent = text || '已复制';
+    btn.classList.add('done');
+    setTimeout(function(){ btn.textContent = old; btn.classList.remove('done'); }, 1300);
+  }
+
+  /* ---------- 当前时间戳 ---------- */
+  var nowBig = document.getElementById('nowBig');
+  var nowLine = document.getElementById('nowLine');
+  var unitS = document.getElementById('unitS');
+  var unitMs = document.getElementById('unitMs');
+  var copyNow = document.getElementById('copyNow');
+  var showMs = false;
+  var lastNow = 0;
+
+  function tick(){
+    var d = new Date();
+    var ms = d.getTime();
+    nowBig.innerHTML = (showMs ? String(ms) : String(Math.floor(ms / 1000))) +
+                       '<small>' + (showMs ? '毫秒' : '秒') + '</small>';
+    if (ms - lastNow > 900) {
+      lastNow = ms;
+      nowLine.innerHTML =
+        '<b>本地</b> ' + fmtLocal(d) + ' · ' + WEEK[d.getDay()] + '<br>' +
+        '<b>UTC</b> ' + fmtUTC(d) + '<br>' +
+        '<b>时区</b> ' + tzName() + ' (UTC' + offsetStr(d) + ')';
+    }
+  }
+  setInterval(tick, 120);
+  tick();
+
+  unitS.addEventListener('click', function(){
+    showMs = false; unitS.classList.add('on'); unitMs.classList.remove('on'); tick();
+  });
+  unitMs.addEventListener('click', function(){
+    showMs = true; unitMs.classList.add('on'); unitS.classList.remove('on'); tick();
+  });
+  copyNow.addEventListener('click', function(){
+    copyText(showMs ? String(Date.now()) : String(Math.floor(Date.now() / 1000)));
+    flashBtn(copyNow);
+  });
+
+  /* ---------- 时间戳 → 日期 ---------- */
+  var tsIn = document.getElementById('tsIn');
+  var tsRows = document.getElementById('tsRows');
+  var clearTs = document.getElementById('clearTs');
+
+  function renderRow(k, v, cls){
+    var row = document.createElement('div');
+    row.className = 'row';
+    var kk = document.createElement('span');
+    kk.className = 'k';
+    kk.textContent = k;
+    var vv = document.createElement('span');
+    vv.className = 'v' + (cls ? ' ' + cls : '');
+    vv.textContent = v;
+    row.appendChild(kk); row.appendChild(vv);
+    if (v && cls !== 'dim') {
+      row.title = '点击复制';
+      row.addEventListener('click', function(){ copyText(v); });
+    } else {
+      row.style.cursor = 'default';
+    }
+    return row;
+  }
+
+  function renderTs(){
+    tsRows.innerHTML = '';
+    var raw = tsIn.value.trim();
+    if (!raw) {
+      var p = document.createElement('div');
+      p.className = 'ph';
+      p.textContent = '输入时间戳后显示对应的日期时间';
+      tsRows.appendChild(p);
+      return;
+    }
+    var r = parseTs(raw);
+    if (!r) {
+      tsRows.appendChild(renderRow('状态', '不是合法的时间戳，只支持纯数字（可带负号）', 'dim'));
+      return;
+    }
+    var d = r.date;
+    tsRows.appendChild(renderRow('识别为', r.unit + '（' + (raw.replace(/[^\d]/g, '').length) + ' 位）', 'em'));
+    tsRows.appendChild(renderRow('本地时间', fmtLocal(d, true)));
+    tsRows.appendChild(renderRow('UTC', fmtUTC(d, true) + ' UTC'));
+    tsRows.appendChild(renderRow('ISO 8601', fmtISO(d)));
+    tsRows.appendChild(renderRow('RFC 2822', fmtRFC(d)));
+    tsRows.appendChild(renderRow('星期', WEEK[d.getDay()]));
+    tsRows.appendChild(renderRow('相对', relTime(d)));
+  }
+
+  tsIn.addEventListener('input', renderTs);
+  clearTs.addEventListener('click', function(){ tsIn.value = ''; renderTs(); tsIn.focus(); });
+
+  var tsChips = document.getElementById('tsChips');
+  var nowSec = function(){ return Math.floor(Date.now() / 1000); };
+  var chips = [
+    { t: '此刻', v: function(){ return nowSec(); } },
+    { t: '今天 0 点', v: function(){ var d = new Date(); d.setHours(0,0,0,0); return Math.floor(d.getTime()/1000); } },
+    { t: '昨天此刻', v: function(){ return nowSec() - 86400; } },
+    { t: '一周前', v: function(){ return nowSec() - 86400 * 7; } },
+    { t: '2038-01-19', v: function(){ return 2147483647; } }
+  ];
+  chips.forEach(function(c){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.textContent = c.t;
+    b.addEventListener('click', function(){
+      tsIn.value = String(c.v());
+      renderTs();
+    });
+    tsChips.appendChild(b);
+  });
+
+  /* ---------- 日期 → 时间戳 ---------- */
+  var dtIn = document.getElementById('dtIn');
+  var dtRows = document.getElementById('dtRows');
+  var copyDt = document.getElementById('copyDt');
+  var dtNow = document.getElementById('dtNow');
+
+  function toLocalInput(d){
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' +
+           pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  function renderDt(){
+    dtRows.innerHTML = '';
+    if (!dtIn.value) {
+      var p = document.createElement('div');
+      p.className = 'ph';
+      p.textContent = '选择日期时间后显示对应时间戳';
+      dtRows.appendChild(p);
+      return;
+    }
+    var d = new Date(dtIn.value);
+    if (isNaN(d.getTime())) {
+      dtRows.appendChild(renderRow('状态', '这个日期解析不了', 'dim'));
+      return;
+    }
+    var sec = Math.floor(d.getTime() / 1000);
+    dtRows.appendChild(renderRow('秒', String(sec), 'em'));
+    dtRows.appendChild(renderRow('毫秒', String(d.getTime())));
+    dtRows.appendChild(renderRow('ISO 8601', fmtISO(d)));
+    dtRows.appendChild(renderRow('UTC', fmtUTC(d) + ' UTC'));
+    dtRows.appendChild(renderRow('时区', tzName() + ' (UTC' + offsetStr(d) + ')', 'dim'));
+  }
+  dtIn.addEventListener('input', renderDt);
+  dtIn.addEventListener('change', renderDt);
+  dtNow.addEventListener('click', function(){ dtIn.value = toLocalInput(new Date()); renderDt(); });
+  copyDt.addEventListener('click', function(){
+    if (!dtIn.value) return;
+    var d = new Date(dtIn.value);
+    if (isNaN(d.getTime())) return;
+    copyText(String(Math.floor(d.getTime() / 1000)));
+    flashBtn(copyDt, '已复制');
+  });
+
+  /* ---------- 批量 ---------- */
+  var bulkEl = document.getElementById('bulk');
+  var bulkOut = document.getElementById('bulkOut');
+  var bulkRun = document.getElementById('bulkRun');
+  var bulkCopy = document.getElementById('bulkCopy');
+  var lastBulkText = '';
+
+  function runBulk(){
+    var lines = bulkEl.value.split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+    bulkOut.innerHTML = '';
+    lastBulkText = '';
+    if (!lines.length) { toast('先贴几行内容'); return; }
+
+    var table = document.createElement('table');
+    var thead = document.createElement('thead');
+    var htr = document.createElement('tr');
+    ['输入', '转换结果', '类型'].forEach(function(t){
+      var th = document.createElement('th');
+      th.textContent = t;
+      htr.appendChild(th);
+    });
+    thead.appendChild(htr);
+    table.appendChild(thead);
+
+    var tbody = document.createElement('tbody');
+    var outLines = [];
+
+    lines.forEach(function(line){
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td');
+      var td2 = document.createElement('td');
+      var td3 = document.createElement('td');
+      td3.className = 'note';
+      td1.textContent = line;
+
+      var isNum = /^-?\d{1,19}$/.test(line.replace(/[,_\s]/g, ''));
+      if (isNum) {
+        var r = parseTs(line);
+        if (r) {
+          td2.textContent = fmtLocal(r.date, true);
+          td3.textContent = '时间戳(' + r.unit + ')';
+          outLines.push(line + '\t' + fmtLocal(r.date, true) + '\t' + fmtUTC(r.date) + ' UTC');
+        } else {
+          td2.textContent = '解析失败';
+          td3.textContent = '—';
+        }
+      } else {
+        var d = parseDateStr(line);
+        if (d) {
+          td2.textContent = Math.floor(d.getTime() / 1000) + ' / ' + d.getTime();
+          td3.textContent = '日期 → 秒 / 毫秒';
+          outLines.push(line + '\t' + Math.floor(d.getTime() / 1000) + '\t' + d.getTime());
+        } else {
+          td2.textContent = '解析失败';
+          td3.textContent = '—';
+        }
+      }
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    bulkOut.appendChild(table);
+    lastBulkText = outLines.join('\n');
+  }
+
+  bulkRun.addEventListener('click', runBulk);
+  bulkCopy.addEventListener('click', function(){
+    if (!lastBulkText) { toast('先点一下转换'); return; }
+    copyText(lastBulkText);
+    flashBtn(bulkCopy, '已复制');
+  });
+
+  /* ---------- 初始化 ---------- */
+  tsIn.value = String(Math.floor(Date.now() / 1000));
+  renderTs();
+
+  dtIn.value = toLocalInput(new Date());
+  renderDt();
+})();
+</script>
+</body>
+</html>

@@ -91,6 +91,7 @@
     font-size:11px;color:var(--accent);background:var(--accent-soft);
     border-radius:20px;padding:2px 9px;letter-spacing:.3px;
   }
+  .tag.net{color:#9a5b0c;background:#fbf1e2}
   .meta{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 
   .none{
@@ -123,7 +124,7 @@
     <div>
       <div class="brand"><i></i>AI 生成</div>
       <h1>工具集</h1>
-      <p class="sub">都是单文件网页，双击即可用，数据不出本机。</p>
+      <p class="sub">都是单文件网页，双击即可用，断网也不影响，数据不出本机。</p>
     </div>
     <div class="count" id="count"></div>
   </header>
@@ -137,7 +138,7 @@
   <div class="grid" id="grid"></div>
 
   <footer>
-    <span>共 <b id="total"></b> 个工具 · 全部离线运行</span>
+    <span>共 <b id="total"></b> 个工具 · 断网可用 · 数据不出本机</span>
     <span>新增工具：把文件放进本目录，再在页面源码的 <code>TOOLS</code> 数组里加一行</span>
   </footer>
 </div>
@@ -150,15 +151,15 @@
   var TOOLS = [
     {
       name:'小说阅读器', file:'小说阅读器.html', tag:'文档',
-      desc:'小说阅读器',
-      size:'47.4 KB', date:'2026-07-13',
-      icon:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
-      keys:'小说 阅读器'
+      desc:'导入 txt 自动识别 GBK / UTF-8 并切分章节，可拖拽、跳章、调字号、换主题，并记住上次读到的位置。',
+      size:'46 KB', date:'2026-07-13',
+      icon:'<path d="M12 6.5C10.5 5.2 8.2 4.6 4 4.6v13.2c4.2 0 6.5.6 8 1.9 1.5-1.3 3.8-1.9 8-1.9V4.6c-4.2 0-6.5.6-8 1.9z"/><path d="M12 6.5v13.2"/>',
+      keys:'小说 阅读 txt 章节 书库 字号 主题 阅读器'
     },
     {
       name:'Markdown 阅读器', file:'MD阅读器.html', tag:'文档',
-      desc:'把 Markdown 拖进来直接读，标题、表格、代码块都有排版',
-      size:'22 KB', date:'2026-08-11',
+      desc:'把 Markdown 拖进来直接读，标题、表格、代码块都有排版。',
+      size:'183 KB', date:'2026-08-11',
       icon:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15V9l3 3 3-3v6"/><path d="M17 9v6M15 13l2 2 2-2"/>',
       keys:'markdown md 阅读 预览 文档'
     },
@@ -170,18 +171,25 @@
       keys:'json 格式化 折叠 接口 数据'
     },
     {
+      name:'PDF 工具', file:'PDF工具.html', tag:'文档',
+      desc:'合并、拆分、删页、旋转；加页码、水印、打开密码；可导出文本或 Word。',
+      size:'2.5 MB', date:'2026-12-01',
+      icon:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+      keys:'pdf 合并 拆分 删页 旋转 排序 页码 水印 密码 加密 文本 word'
+    },
+    {
       name:'M3U8 播放器', file:'m3u8播放器.html', tag:'媒体',
       desc:'粘贴 m3u8 链接直接播放，支持进度、倍速和清晰度切换。',
-      size:'19 KB', date:'2026-12-01',
+      size:'628 KB', date:'2026-12-01', net:'播放需联网',
       icon:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',
       keys:'m3u8 视频 播放 hls 流'
     },
     {
-      name:'PDF 工具', file:'PDF工具.html', tag:'文档',
-      desc:'合并、拆分、删页、旋转；加页码、水印、打开密码；可导出文本或 Word。',
-      size:'2.5 MB', date:'2026-12-02',
-      icon:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
-      keys:'pdf 合并 拆分 删页 旋转 排序 页码 水印 密码 加密 文本 word'
+      name:'金额大写转换', file:'金额大写转换.html', tag:'转换',
+      desc:'小写金额转中文大写，带核对与票据日期写法，适合合同、报销单。',
+      size:'15 KB', date:'2026-12-02',
+      icon:'<path d="M7 6h10M7 10h10M12 6v12"/><path d="M8 14h8M12 18v3"/>',
+      keys:'金额 大写 人民币 财务 合同 发票 税'
     },
     {
       name:'正则表达式工具', file:'正则表达式工具.html', tag:'文本',
@@ -191,11 +199,18 @@
       keys:'regex 正则 匹配 替换 分组 校验'
     },
     {
-      name:'金额大写转换', file:'金额大写转换.html', tag:'转换',
-      desc:'小写金额转中文大写，带核对与票据日期写法，适合合同、报销单。',
-      size:'15 KB', date:'2026-12-02',
-      icon:'<path d="M7 6h10M7 10h10M12 6v12"/><path d="M8 14h8M12 18v3"/>',
-      keys:'金额 大写 人民币 财务 合同 发票 税'
+      name:'时间戳转换', file:'时间戳转换.html', tag:'开发',
+      desc:'Unix 时间戳与日期互转，自动识别秒 / 毫秒 / 微秒，附常用格式、相对时间和批量转换。',
+      size:'22 KB', date:'2026-12-05',
+      icon:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 1.8"/>',
+      keys:'时间戳 unix timestamp 秒 毫秒 日期 时间 转换 时区'
+    },
+    {
+      name:'ASCII 与颜色表', file:'ASCII与颜色表.html', tag:'参考',
+      desc:'ASCII 0–127 全码表，附 83 个常用颜色的色值与 RGB，点一下即复制。',
+      size:'21 KB', date:'2026-12-05',
+      icon:'<path d="M9.5 4 7.5 20"/><path d="M16.5 4l-2 16"/><path d="M4.5 9h15.5"/><path d="M3.5 15h15.5"/>',
+      keys:'ascii 码表 字符 编码 进制 颜色 色值 hex rgb 对照表 速查'
     }
   ];
 
@@ -223,6 +238,7 @@
         '<p class="desc">' + t.desc + '</p>' +
         '<div class="foot">' +
           '<span class="tag">' + t.tag + '</span>' +
+          (t.net ? '<span class="tag net">' + t.net + '</span>' : '') +
           '<span class="meta">' + t.size + ' · ' + t.date + '</span>' +
         '</div>' +
       '</a>';
