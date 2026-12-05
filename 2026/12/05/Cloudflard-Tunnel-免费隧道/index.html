@@ -1,0 +1,242 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN" class="loading">
+<head><meta name="generator" content="Hexo 3.9.0">
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cloudflard Tunnel 免费隧道 - 糸色望</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="google" content="notranslate">
+    <meta name="keywords" content="xuchunlei,博客,Cloudflard,隧道,内网穿透"> 
+    <meta name="description" content="一个战五渣的个人博客,最近经历了太多事，包括生死别离，加上AI的冲击，基本很少写博客了。收拾旧物，又多出了几台笔记本，手里闲置的笔记本数量就有点多了。如同鸡肋，食之无味，弃之可惜。忽然又想搞之前没有实现的NAS了，然后想,"> 
+    <meta name="author" content="xuchl"> 
+    <link rel="alternative" href="atom.xml" title="糸色望" type="application/atom+xml"> 
+    <link rel="icon" href="/img/favicon.png"> 
+    <link rel="stylesheet" href="//fastly.jsdelivr.net/npm/gitalk@1/dist/gitalk.css">
+    <link rel="stylesheet" href="/css/diaspora.css">
+	<link rel="stylesheet" href="/intro/introjs.css">
+    <script async custom-element="amp-auto-ads" src="https://cdn.ampproject.org/v0/amp-auto-ads-0.1.js">
+    </script>
+    <script>
+        var _hmt = _hmt || [];
+        (function() {
+          var hm = document.createElement("script");
+          hm.src = "https://hm.baidu.com/hm.js?aa62861fd73e49c9dda3e2a2f5b6db5d";
+          var s = document.getElementsByTagName("script")[0]; 
+          s.parentNode.insertBefore(hm, s);
+        })();
+    </script>
+
+</head>
+</html>
+<script src="//fastly.jsdelivr.net/npm/gitalk@1/dist/gitalk.min.js"></script>
+<script src="//lib.baomitu.com/jquery/1.8.3/jquery.min.js"></script>
+<script src="/js/plugin.js"></script>
+<script src="/js/diaspora.js"></script>
+<script type="text/javascript" src="../../../../js/jquery.toTop.min.js"></script>
+<link rel="stylesheet" href="/photoswipe/photoswipe.css">
+<link rel="stylesheet" href="/photoswipe/default-skin/default-skin.css">
+<script src="/photoswipe/photoswipe.min.js"></script>
+<script src="/photoswipe/photoswipe-ui-default.min.js"></script>
+
+<!-- Root element of PhotoSwipe. Must have class pswp. -->
+<div class="pswp" tabindex="-1" role="dialog" aria-hidden="true">
+    <!-- Background of PhotoSwipe. 
+         It's a separate element as animating opacity is faster than rgba(). -->
+    <div class="pswp__bg"></div>
+    <!-- Slides wrapper with overflow:hidden. -->
+    <div class="pswp__scroll-wrap">
+        <!-- Container that holds slides. 
+            PhotoSwipe keeps only 3 of them in the DOM to save memory.
+            Don't modify these 3 pswp__item elements, data is added later on. -->
+        <div class="pswp__container">
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+        </div>
+        <!-- Default (PhotoSwipeUI_Default) interface on top of sliding area. Can be changed. -->
+        <div class="pswp__ui pswp__ui--hidden">
+            <div class="pswp__top-bar">
+                <!--  Controls are self-explanatory. Order can be changed. -->
+                <div class="pswp__counter"></div>
+                <button class="pswp__button pswp__button--close" title="Close (Esc)"></button>
+                <button class="pswp__button pswp__button--share" title="Share"></button>
+                <button class="pswp__button pswp__button--fs" title="Toggle fullscreen"></button>
+                <button class="pswp__button pswp__button--zoom" title="Zoom in/out"></button>
+                <!-- Preloader demo http://codepen.io/dimsemenov/pen/yyBWoR -->
+                <!-- element will get class pswp__preloader--active when preloader is running -->
+                <div class="pswp__preloader">
+                    <div class="pswp__preloader__icn">
+                      <div class="pswp__preloader__cut">
+                        <div class="pswp__preloader__donut"></div>
+                      </div>
+                    </div>
+                </div>
+            </div>
+            <div class="pswp__share-modal pswp__share-modal--hidden pswp__single-tap">
+                <div class="pswp__share-tooltip"></div> 
+            </div>
+            <button class="pswp__button pswp__button--arrow--left" title="Previous (arrow left)">
+            </button>
+            <button class="pswp__button pswp__button--arrow--right" title="Next (arrow right)">
+            </button>
+            <div class="pswp__caption">
+                <div class="pswp__caption__center"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<body class="loading">
+    <span id="config-title" style="display:none">糸色望</span>
+    <div id="loader"></div>
+    <div id="bg"></div>
+<div id="single">
+    <script type="text/javascript" src="../../../../intro/intro.js"></script>
+<script type="text/javascript">
+	var intro = introJs();
+	intro.setOptions({
+		steps: [
+			{
+				element: '#step1',
+				intro: "点击播放(暂停)音乐"
+			}
+		]
+	});
+	// 获取Cookie
+	function getCookie(c_name){
+		if (document.cookie.length > 0){
+			var c_start = document.cookie.indexOf(c_name + "=")
+			if (c_start != -1){
+				c_start = c_start + c_name.length + 1;
+				c_end = document.cookie.indexOf(";", c_start);
+				if (c_end == -1) c_end = document.cookie.length;
+					return unescape(document.cookie.substring(c_start, c_end));
+			}
+		}
+		return ""
+	}
+	
+	$(function($){
+		setTimeout(function(){
+			// 如果没有Cookie:introShow 进行引导
+			if (getCookie('introShow') != "true") {
+				document.cookie = "introShow=true";
+				intro.start();
+			}
+		}, 2000);
+
+		// 返回顶部
+		$('.to-top').toTop();
+	});
+</script>
+<div id="top" style="display: block;">
+    <div class="bar" style="width: 0;"></div>
+    <a class="iconfont icon-home image-icon" href="javascript:;" data-url="https://xuchunlei.top"></a>
+    <div id="step1" title="播放/暂停" class="iconfont icon-play"></div>
+    <h3 class="subtitle">Cloudflard Tunnel 免费隧道</h3>
+    <div class="social">
+        <div>
+            <div class="share">
+                <a title="获取二维码" class="iconfont icon-scan" href="javascript:;"></a>
+            </div>
+            <div id="qr"></div>
+        </div>
+    </div>
+    <div class="scrollbar"></div>
+</div>
+
+    <div class="section">
+        <div class="article">
+    <div class='main'>
+        <h1 class="title">Cloudflard Tunnel 免费隧道</h1>
+        <div class="stuff">
+            <span>十二月 05, 2026</span>
+            <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+            <span>阅读量<span style="display:unset;" id="busuanzi_value_page_pv"></span></span>
+            
+  <ul class="post-tags-list"><li class="post-tags-list-item"><a class="post-tags-list-link" href="/tags/Cloudflard/">Cloudflard</a></li><li class="post-tags-list-item"><a class="post-tags-list-link" href="/tags/内网穿透/">内网穿透</a></li><li class="post-tags-list-item"><a class="post-tags-list-link" href="/tags/隧道/">隧道</a></li></ul>
+
+
+        </div>
+        <div class="content markdown">
+            <p><em>最近经历了太多事，包括生死别离，加上AI的冲击，基本很少写博客了。收拾旧物，又多出了几台笔记本，手里闲置的笔记本数量就有点多了。如同鸡肋，食之无味，弃之可惜。忽然又想搞之前没有实现的NAS了，然后想起之前朋友给我推荐的飞牛OS，以及公网访问方式-Cloudflard免费隧道（需要域名），实际上还需要Docker，还给我推荐了Obsidian。最早也用过国产隧道NATAPP，只是简单的让别人访问本地电脑服务，展示用</em></p>
+<h3 id="简介"><a href="#简介" class="headerlink" title="简介"></a>简介</h3><p>Cloudflare Tunnel是Cloudflare提供的一条反向隧道：让你把内网或本地服务安全地发布到公网，而不用公网 IP、不用在路由器上做端口映射，也不用在防火墙上开入站端口。<br>源站IP完全隐藏，天然获得Cloudflare的SSL/TLS证书和DDoS防护，配合Zero Trust的Access策略，还能给内网服务套一层身份验证，做成“零信任入口”。支持免费1000条隧道，隧道可以配置巨多路由。</p>
+<h3 id="安装"><a href="#安装" class="headerlink" title="安装"></a>安装</h3><p><a href="https://www.cloudflare-cn.com/personal/" target="_blank" rel="noopener">官网个人</a>登录，控制台选择<code>Networking</code> - <code>Tunnels</code>，然后按<code>Create Tunnel</code><br><img src="/img/20261205/1.png" alt></p>
+<p>起一个隧道名，然后按<code>Create Tunnel</code><br><img src="/img/20261205/2.png" alt></p>
+<p>选择对应的操作系统，对应的位数<br><img src="/img/20261205/3-1.png" alt><br>下载安装包，运行安装包，屏幕只闪一次，大概率已经安装上了，直接命令提示符输入<code>cloudflared.exe --version</code>显示版本号的话就是安装成功了<br><img src="/img/20261205/3-2.png" alt></p>
+<p>复制服务安装命令，以管理员身份运行命令提示符或者PowerShell，运行安装命令，安装成功结果如下，然后按<code>Continue</code><br><img src="/img/20261205/4.png" alt><br><img src="/img/20261205/5.png" alt></p>
+<p>配置隧道<br><img src="/img/20261205/6.png" alt><br>按<code>Add route</code>后选<code>Published application</code>，<br><img src="/img/20261205/7.png" alt></p>
+<p>输入子域名，和本地服务地址，然后按<code>Add route</code><br><img src="/img/20261205/8.png" alt></p>
+<p>增加路由成功<br><img src="/img/20261205/9.png" alt><br>访问子域名会跳转到对应的本地服务<br><img src="/img/20261205/10.png" alt></p>
+<p>关掉本地服务报错界面，是不是很熟悉<br><img src="/img/20261205/11.png" alt><br>隧道关闭报错界面<br><img src="/img/20261205/12.png" alt></p>
+<h3 id="一些命令"><a href="#一些命令" class="headerlink" title="一些命令"></a>一些命令</h3><figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line">#确认安装</span><br><span class="line">#版本号</span><br><span class="line">cloudflared.exe --version</span><br><span class="line">#帮助</span><br><span class="line">cloudflared.exe tunnel --help</span><br><span class="line"></span><br><span class="line">#安装服务（后台常驻）</span><br><span class="line">cloudflared.exe service install &lt;token&gt;</span><br><span class="line">#安装服务（窗口临时）</span><br><span class="line">cloudflared.exe tunnel run --token &lt;token&gt;</span><br><span class="line">#卸载服务</span><br><span class="line">cloudflared.exe service uninstall</span><br><span class="line"></span><br><span class="line">#启动服务</span><br><span class="line">Start-Service cloudflared</span><br><span class="line">#重启服务</span><br><span class="line">Restart-Service cloudflared</span><br><span class="line">#停止服务</span><br><span class="line">Stop-Service cloudflared</span><br><span class="line">#服务状态查询</span><br><span class="line">Get-Service cloudflared</span><br></pre></td></tr></table></figure>
+
+
+            <!--[if lt IE 9]><script>document.createElement('audio');</script><![endif]-->
+            <audio id="audio" loop="1" preload="none" controls="controls" data-autoplay="false">
+                <source type="audio/mpeg" src="">
+            </audio>
+            
+                <ul id="audio-list" style="display:none">
+                    
+                        
+                            <li title='0' data-url='https://xuchunlei.top/music/1.mp3'></li>
+                        
+                    
+                        
+                            <li title='1' data-url='https://xuchunlei.top/music/2.mp3'></li>
+                        
+                    
+                        
+                            <li title='2' data-url='https://xuchunlei.top/music/3.mp3'></li>
+                        
+                    
+                        
+                            <li title='3' data-url='https://xuchunlei.top/music/4.mp3'></li>
+                        
+                    
+                        
+                            <li title='4' data-url='https://xuchunlei.top/music/5.mp3'></li>
+                        
+                    
+                </ul>
+            
+        </div>
+        
+    <div id='gitalk-container' class="comment link"
+        data-ae='true'
+        data-ci='011b4badf2abf20b1741'
+        data-cs='74e6beba54851d88788bd796d72e6a1399d11980'
+        data-r='xuchlei.github.io'
+        data-o='xuchlei'
+        data-a='xuchlei'
+        data-d='false'
+    >查看评论</div>
+
+
+    </div>
+    
+</div>
+
+
+    </div>
+    <a class="to-top"><img title="回到顶部" src="/img/Nyannko_Top.png"></a>
+</div>
+<div style="position: fixed; z-index: -1; left: -25px; bottom: -10px; display: block; user-select: none; transform: scale(0.5);">
+    <img src="/img/Toru_gif.gif">
+</div>
+<div id="footer">
+本站总访问量<span id="busuanzi_value_site_pv"></span>次&nbsp&nbsp
+本站访客数<span id="busuanzi_value_site_uv"></span>人次
+</div>
+
+<canvas id="canvas"></canvas>
+<script src="../../../../js/createjs.min.js"></script>
+<script src="../../../../js/particlejs.min.js" charset="UTF-8"></script>
+<script src="../../../../js/mouseparticle.js" charset="UTF-8"></script>
+</body>
+</html>
