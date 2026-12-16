@@ -53,6 +53,17 @@
     border-radius:5px;padding:1px 6px;background:#fbfaf7;
   }
 
+  .tags{display:flex;gap:7px;flex-wrap:wrap;margin:11px 2px 0}
+  .chip{
+    border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:999px;
+    padding:5px 12px;font:inherit;font-size:12.5px;line-height:1.5;cursor:pointer;transition:.15s;
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  }
+  .chip b{font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+  .chip:hover{border-color:#cfe0d8;color:var(--accent)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip.on b{color:rgba(255,255,255,.72)}
+
   .grid{
     display:grid;grid-template-columns:repeat(auto-fill,minmax(288px,1fr));
     gap:14px;margin-top:16px;
@@ -134,12 +145,13 @@
     <input id="q" placeholder="搜索工具名或功能，例如 拆分、JSON、大写" autocomplete="off" spellcheck="false">
     <kbd>/</kbd>
   </div>
+  <div class="tags" id="tags"></div>
 
   <div class="grid" id="grid"></div>
 
   <footer>
-    <span>共 <b id="total"></b> 个工具 · 断网可用 · 数据不出本机</span>
-    <span>新增工具：把文件放进本目录，再在页面源码的 <code>TOOLS</code> 数组里加一行</span>
+    <span>共 <b id="total"></b> 个工具 · 按日期从新到旧排列 · 断网可用 · 数据不出本机</span>
+    <span>新增工具：把文件放进本目录，再在页面源码的 <code>TOOLS</code> 数组里加一行（不必手动排序，按 date 自动排）</span>
   </footer>
 </div>
 
@@ -206,26 +218,107 @@
       keys:'时间戳 unix timestamp 秒 毫秒 日期 时间 转换 时区'
     },
     {
-      name:'ASCII 与颜色表', file:'ASCII与颜色表.html', tag:'参考',
+      name:'ASCII 与颜色表', file:'ASCII与颜色表.html', tag:'开发',
       desc:'ASCII 0–127 全码表，附 83 个常用颜色的色值与 RGB，点一下即复制。',
       size:'21 KB', date:'2026-12-05',
       icon:'<path d="M9.5 4 7.5 20"/><path d="M16.5 4l-2 16"/><path d="M4.5 9h15.5"/><path d="M3.5 15h15.5"/>',
       keys:'ascii 码表 字符 编码 进制 颜色 色值 hex rgb 对照表 速查'
+    },
+    {
+      name:'Base64 工具', file:'Base64工具.html', tag:'开发',
+      desc:'文本与 Base64 互转（UTF-8 中文不乱码），图片拖入即转 Base64，也能把 Base64 还原成图片。',
+      size:'22 KB', date:'2026-12-16',
+      icon:'<path d="M4 8h14M15 5l3 3-3 3"/><path d="M20 16H6M9 13l-3 3 3 3"/>',
+      keys:'base64 编码 解码 转换 图片 文本 data uri 图片转base64'
+    },
+    {
+      name:'BMI 计算器', file:'BMI计算.html', tag:'健康',
+      desc:'输入身高体重实时算 BMI，附分级色带、健康体重范围，可切换中国成人 / WHO 标准。',
+      size:'17 KB', date:'2026-12-16',
+      icon:'<path d="M4.5 16a8 8 0 1 1 15 0"/><path d="M12 13l4-4"/><circle cx="12" cy="13" r="1.3"/><path d="M5 20h14"/>',
+      keys:'bmi 身体质量指数 体重 身高 标准体重 偏瘦 超重 肥胖 健康 减肥'
+    },
+    {
+      name:'生理期计算', file:'生理期计算.html', tag:'健康',
+      desc:'按上次月经和平均周期预测下次经期、排卵日、易孕期，附 3 个月日历和未来 6 次预测。',
+      size:'20 KB', date:'2026-12-16',
+      icon:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M12 12.8c-1.1-1.1-2.6-.4-2.6.9 0 1.3 2.6 2.8 2.6 2.8s2.6-1.5 2.6-2.8c0-1.3-1.5-2-2.6-.9z"/>',
+      keys:'生理期 月经 例假 大姨妈 排卵日 排卵期 易孕期 安全期 周期 经期 预测 日历'
+    },
+    {
+      name:'孩子血型预测', file:'血型预测.html', tag:'健康',
+      desc:'选父母 ABO 与 Rh 血型，推算孩子可能出现的血型，附基因型组合明细与 Rh 注意事项。',
+      size:'21 KB', date:'2026-12-16',
+      icon:'<path d="M12 3.5s6.3 6.8 6.3 10.8a6.3 6.3 0 0 1-12.6 0C5.7 10.3 12 3.5 12 3.5z"/><path d="M12 11.5v5M9.5 14h5"/>',
+      keys:'血型 孩子 父母 abo a型 b型 o型 ab型 rh 遗传 预测 新生儿 溶血'
+    },
+    {
+      name:'HTTP 状态码查询', file:'HTTP状态码查询.html', tag:'开发',
+      desc:'收录 73 条 HTTP 状态码（1xx–5xx + Nginx / Cloudflare 等扩展），含中文说明与常见成因，点卡片即复制。',
+      size:'24 KB', date:'2026-12-16',
+      icon:'<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/>',
+      keys:'http 状态码 status code 404 500 502 503 504 301 302 403 401 429 418 重定向 报错 接口 nginx cloudflare'
+    },
+    {
+      name:'URL 编解码', file:'URL编解码.html', tag:'开发',
+      desc:'中文、空格与 %XX 互转，支持 encodeURIComponent / encodeURI / 表单三种方式，附链接拆解与特殊字符表。',
+      size:'29 KB', date:'2026-12-16',
+      icon:'<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+      keys:'url 编码 解码 转义 百分号 percent encode decode urlencode urldecode uri 链接 参数 查询串 query 中文 %20 %e4 表单'
+    },
+    {
+      name:'机动状态监视器', file:'系统监视器.html', tag:'娱乐',
+      desc:'高达 / EVA 风格 HUD 仪表盘：标志徽章、时钟、电量、核心、网络、屏幕等信息实时监视，支持 RX-0 与 EVA-01 双涂装切换。',
+      size:'32 KB', date:'2026-12-16',
+      icon:'<path d="M12 14 3 8l2 5 7 4z"/><path d="M12 14l9-6-2 5-7 4z"/><path d="M6 16h12v3H6z"/>',
+      keys:'系统信息 监视器 hud 高达 独角兽 eva 机甲 仪表盘 状态 电量 电池 cpu gpu 屏幕 网络 时钟 涂装 科技感'
+    },
+    {
+      name:'九宫格拼图', file:'九宫格拼图.html', tag:'娱乐',
+      desc:'八数码滑块：点相邻格或方向键移动，实时计步、计时与最优剩余步数，支持提示一步和自动求解，每局保证可解。',
+      size:'14 KB', date:'2026-12-03',
+      icon:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+      keys:'九宫格 拼图 滑块 华容道 数字 8-puzzle 益智 游戏 自动求解 提示 步数 休闲'
+    },
+    {
+      name:'个人资产看板', file:'个人资产看板.html', tag:'娱乐',
+      desc:'录入资产与负债，自动算总资产、净资产、资产负债率，看资产 / 负债结构、流动性阶梯与净资产趋势，数据存本机可导入导出。',
+      size:'26 KB', date:'2026-11-26',
+      icon:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10.5h18M15.5 14.5H18"/>',
+      keys:'资产 负债 净资产 资产负债率 记账 理财 财务 看板 流动性 存款 房贷 车贷 个人资产 家庭资产 娱乐'
     }
   ];
 
   var grid = document.getElementById('grid');
   var q = document.getElementById('q');
+  var tagsEl = document.getElementById('tags');
   var countEl = document.getElementById('count');
   var totalEl = document.getElementById('total');
+
+  var curTag = '全部';
 
   totalEl.textContent = TOOLS.length;
   countEl.innerHTML = '共 <b>' + TOOLS.length + '</b> 个';
 
-  function render(list){
+  function renderTags(){
+    var order = [], cnt = {};
+    TOOLS.forEach(function(t){
+      if (!cnt[t.tag]){ cnt[t.tag] = 0; order.push(t.tag); }
+      cnt[t.tag]++;
+    });
+    var html = '<button class="chip' + (curTag === '全部' ? ' on' : '') + '" data-t="全部">全部<b>' + TOOLS.length + '</b></button>';
+    order.forEach(function(k){
+      html += '<button class="chip' + (curTag === k ? ' on' : '') + '" data-t="' + k + '">' + k + '<b>' + cnt[k] + '</b></button>';
+    });
+    tagsEl.innerHTML = html;
+  }
+
+  function render(list, filtered){
+    countEl.innerHTML = filtered
+      ? '筛出 <b>' + list.length + '</b> / ' + TOOLS.length
+      : '共 <b>' + TOOLS.length + '</b> 个';
     if (!list.length){
-      grid.innerHTML = '<div class="none">没有匹配的工具，换个关键词试试</div>';
-      countEl.innerHTML = '共 <b>' + TOOLS.length + '</b> 个';
+      grid.innerHTML = '<div class="none">没有匹配的工具，换个关键词或标签试试</div>';
       return;
     }
     grid.innerHTML = list.map(function(t){
@@ -243,24 +336,36 @@
         '</div>' +
       '</a>';
     }).join('');
-    countEl.innerHTML = list.length === TOOLS.length
-      ? '共 <b>' + TOOLS.length + '</b> 个'
-      : '筛出 <b>' + list.length + '</b> / ' + TOOLS.length;
+  }
+
+  // 展示顺序：按日期从新到旧（同日保持 TOOLS 里的原有先后）
+  function sortedTools(){
+    return TOOLS.slice().sort(function(a, b){
+      return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
+    });
   }
 
   function filter(){
     var kw = q.value.trim().toLowerCase();
-    if (!kw){ render(TOOLS); return; }
-    var list = TOOLS.filter(function(t){
+    var list = sortedTools().filter(function(t){
+      if (curTag !== '全部' && t.tag !== curTag) return false;
+      if (!kw) return true;
       return (t.name + ' ' + t.desc + ' ' + t.tag + ' ' + t.keys).toLowerCase().indexOf(kw) >= 0;
     });
-    render(list);
-    var first = grid.querySelector('.card');
-    Array.prototype.forEach.call(grid.querySelectorAll('.card'), function(c){ c.classList.remove('first'); });
-    if (first) first.classList.add('first');
+    render(list, !!kw || curTag !== '全部');
   }
 
   q.addEventListener('input', filter);
+
+  tagsEl.addEventListener('click', function(ev){
+    var el = ev.target;
+    while (el && el !== tagsEl && !(el.dataset && el.dataset.t)) el = el.parentNode;
+    if (!el || el === tagsEl || !el.dataset.t) return;
+    // 再点一次当前标签，回到「全部」
+    curTag = (el.dataset.t === curTag && curTag !== '全部') ? '全部' : el.dataset.t;
+    renderTags();
+    filter();
+  });
 
   document.addEventListener('keydown', function(ev){
     if (ev.key === '/' && document.activeElement !== q){
@@ -269,6 +374,7 @@
       q.select();
     } else if (ev.key === 'Escape'){
       if (q.value){ q.value = ''; filter(); }
+      else if (curTag !== '全部'){ curTag = '全部'; renderTags(); filter(); }
       q.blur();
     } else if (ev.key === 'Enter' && document.activeElement === q){
       var c = grid.querySelector('.card');
@@ -276,7 +382,8 @@
     }
   });
 
-  render(TOOLS);
+  renderTags();
+  filter();
 })();
 </script>
 </body>

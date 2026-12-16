@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人资产看板</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --line:#e6e8ec; --text:#1c2024; --sub:#6b7280;
+    --accent:#2f6feb; --red:#d94a4a; --green:#2e9e6b;
+    --c1:#2f6feb; --c2:#4fb3d9; --c3:#5ac8a0; --c4:#8fce5a;
+    --c5:#e8b84b; --c6:#e88b4b; --c7:#d96a7a; --c8:#9b7ad9;
+    --c9:#7a8ba3; --c10:#c2c8d0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px; line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  h1{font-size:22px;font-weight:600;margin:0;letter-spacing:.5px}
+  h1 small{font-size:12px;font-weight:400;color:var(--sub);margin-left:10px}
+  .tools{display:flex;gap:8px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);
+    background:#fff;color:var(--text);cursor:pointer;transition:.15s;
+  }
+  button:hover{border-color:#c8cdd6;background:#fafbfc}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#255fce}
+  button.danger{color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .kpi .label{font-size:12px;color:var(--sub);margin-bottom:4px}
+  .kpi .val{font-size:22px;font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+  .kpi .val em{font-size:12px;font-weight:400;color:var(--sub);font-style:normal;margin-left:3px}
+  .kpi .mini{font-size:11px;color:var(--sub);margin-top:2px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .card h2{font-size:14px;font-weight:600;margin:0 0 14px;display:flex;align-items:center;justify-content:space-between}
+  .card h2 span{font-size:11px;font-weight:400;color:var(--sub)}
+  .donut-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .donut{flex:0 0 190px}
+  .legend{flex:1;min-width:190px;display:flex;flex-direction:column;gap:7px}
+  .legend .row{display:flex;align-items:center;gap:8px;font-size:12.5px}
+  .legend .dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+  .legend .nm{flex:1;color:#3a4048;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .legend .am{font-variant-numeric:tabular-nums;color:#1c2024}
+  .legend .pc{width:44px;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+  .bars{display:flex;flex-direction:column;gap:12px}
+  .bar .top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}
+  .bar .top b{font-weight:500}
+  .bar .track{height:9px;background:#eef0f3;border-radius:5px;overflow:hidden}
+  .bar .fill{height:100%;border-radius:5px;transition:width .3s}
+  .empty{color:var(--sub);font-size:12.5px;padding:18px 0;text-align:center}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:11.5px;font-weight:500;color:var(--sub);text-align:left;padding:0 8px 8px;white-space:nowrap;border-bottom:1px solid var(--line)}
+  th.r,td.r{text-align:right}
+  td{padding:6px 8px;border-bottom:1px solid #f1f3f5;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  td input,td select{
+    font:inherit;font-size:13px;width:100%;border:1px solid transparent;background:transparent;
+    padding:4px 6px;border-radius:6px;color:var(--text);
+  }
+  td input:hover,td select:hover{background:#f7f8fa}
+  td input:focus,td select:focus{outline:none;border-color:var(--accent);background:#fff}
+  td input.num{text-align:right;font-variant-numeric:tabular-nums}
+  td .del{opacity:.35;cursor:pointer;border:none;background:none;padding:2px 6px;font-size:15px;line-height:1;color:#8a9098}
+  td .del:hover{opacity:1;color:var(--red)}
+  .tfoot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .tfoot .sum{font-size:13px;color:var(--sub)}
+  .tfoot .sum b{color:var(--text);font-size:15px;margin-left:6px;font-variant-numeric:tabular-nums}
+  .snapform{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .snapform input[type=month]{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .snapform input[type=number]{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;width:110px;background:#fff}
+  .hint{font-size:11.5px;color:var(--sub);margin-top:10px}
+  .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:#fff4e5;color:#b26a00;border:1px solid #ffe1b8;margin-left:8px;vertical-align:middle}
+  @media (max-width:900px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid2{grid-template-columns:1fr}
+    body{padding:14px}
+  }
+  @media print{
+    body{background:#fff;padding:0}
+    .tools,.snapform,td .del,th:last-child,.tfoot button{display:none}
+    .card{break-inside:avoid;border-color:#ddd}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>个人资产看板<small id="stamp">数据保存在本机浏览器</small><span class="badge" id="demoBadge" style="display:none">示例数据</span></h1>
+    <div class="tools">
+      <button id="btnAddA">+ 资产</button>
+      <button id="btnAddD">+ 负债</button>
+      <button id="btnExport">导出 JSON</button>
+      <button id="btnImport">导入</button>
+      <input type="file" id="fileIn" accept=".json" style="display:none">
+      <button id="btnPrint">打印</button>
+      <button id="btnClear" class="danger">清空</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="label">总资产</div><div class="val" id="kAssets">—</div><div class="mini" id="kAssetsMini"></div></div>
+    <div class="kpi"><div class="label">总负债</div><div class="val" id="kDebts">—</div><div class="mini" id="kDebtsMini"></div></div>
+    <div class="kpi"><div class="label">净资产</div><div class="val" id="kNet">—</div><div class="mini" id="kNetMini"></div></div>
+    <div class="kpi"><div class="label">资产负债率</div><div class="val" id="kRatio">—</div><div class="mini" id="kRatioMini"></div></div>
+    <div class="kpi"><div class="label">即时可用</div><div class="val" id="kLiquid">—</div><div class="mini" id="kLiquidMini"></div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>资产结构<span>按类别</span></h2>
+      <div class="donut-wrap">
+        <div class="donut"><svg viewbox="0 0 180 180" id="donutSvg" width="190" height="190"/></div>
+        <div class="legend" id="assetLegend"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>负债结构<span>按类型</span></h2>
+      <div class="bars" id="debtBars"></div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>流动性阶梯<span>按变现速度</span></h2>
+      <div class="bars" id="liqBars"></div>
+    </div>
+    <div class="card">
+      <h2>净资产趋势<span>手动录入每月快照</span></h2>
+      <svg viewbox="0 0 540 210" id="trendSvg" width="100%" style="display:block"/>
+      <div class="snapform">
+        <input type="month" id="snapMonth">
+        <input type="number" id="snapAssets" placeholder="资产(元)" step="0.01">
+        <input type="number" id="snapDebts" placeholder="负债(元)" step="0.01">
+        <button id="btnSnap">记录</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:12px">
+    <h2>资产明细<span>单元格可直接修改</span></h2>
+    <table>
+      <thead><tr>
+        <th style="width:30%">名称</th><th style="width:20%">类别</th><th style="width:16%">流动性</th>
+        <th class="r" style="width:18%">金额(元)</th><th>备注</th><th style="width:36px"></th>
+      </tr></thead>
+      <tbody id="assetBody"></tbody>
+    </table>
+    <div class="tfoot"><div class="sum">合计 <b id="assetTotal">—</b></div><button id="btnAddA2">+ 新增一行</button></div>
+  </section>
+
+  <section class="card">
+    <h2>负债明细<span>单元格可直接修改</span></h2>
+    <table>
+      <thead><tr>
+        <th style="width:26%">名称</th><th style="width:18%">类型</th>
+        <th class="r" style="width:16%">余额(元)</th><th class="r" style="width:12%">年利率%</th>
+        <th class="r" style="width:14%">月供(元)</th><th>备注</th><th style="width:36px"></th>
+      </tr></thead>
+      <tbody id="debtBody"></tbody>
+    </table>
+    <div class="tfoot"><div class="sum">合计 <b id="debtTotal">—</b></div><button id="btnAddD2">+ 新增一行</button></div>
+    <p class="hint">所有数据仅保存在本机浏览器 localStorage，不上传。换电脑请先用「导出 JSON」备份。金额单位：元。</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const CATS = [
+    {id:"cash",   name:"现金及活期", c:"--c1"},
+    {id:"deposit",name:"定期存款",   c:"--c2"},
+    {id:"wealth", name:"理财及货基", c:"--c3"},
+    {id:"fund",   name:"基金",       c:"--c4"},
+    {id:"stock",  name:"股票",       c:"--c5"},
+    {id:"insure", name:"保单现金价值",c:"--c6"},
+    {id:"house",  name:"房产",       c:"--c7"},
+    {id:"car",    name:"车辆",       c:"--c8"},
+    {id:"recv",   name:"应收及借出", c:"--c9"},
+    {id:"other",  name:"其他",       c:"--c10"}
+  ];
+  const LIQ = [
+    {id:"L0", name:"即时可取（T+0）"},
+    {id:"L1", name:"1 个月内"},
+    {id:"L2", name:"1 年内"},
+    {id:"L3", name:"1 年以上"}
+  ];
+  const DTS = [
+    {id:"mortgage", name:"房贷"},
+    {id:"carloan",  name:"车贷"},
+    {id:"card",     name:"信用卡"},
+    {id:"consumer", name:"消费贷"},
+    {id:"other",    name:"其他负债"}
+  ];
+
+  const SAMPLE = {
+    assets:[
+      {id:"a1", name:"工资卡活期",       cat:"cash",    liq:"L0", amount:86000,  note:"招行"},
+      {id:"a2", name:"一年期定期",       cat:"deposit", liq:"L2", amount:200000, note:""},
+      {id:"a3", name:"银行理财",         cat:"wealth",  liq:"L1", amount:150000, note:"R2 稳健"},
+      {id:"a4", name:"指数基金",         cat:"fund",    liq:"L1", amount:60000,  note:""},
+      {id:"a5", name:"股票账户",         cat:"stock",   liq:"L1", amount:40000,  note:""},
+      {id:"a6", name:"重疾险现金价值",   cat:"insure",  liq:"L3", amount:50000,  note:"已缴 5 年"},
+      {id:"a7", name:"自住房",           cat:"house",   liq:"L3", amount:1300000,note:"市值估算"},
+      {id:"a8", name:"家用车",           cat:"car",     liq:"L3", amount:180000, note:"二手车估值"},
+      {id:"a9", name:"借出款",           cat:"recv",    liq:"L2", amount:30000,  note:""}
+    ],
+    debts:[
+      {id:"d1", name:"住房贷款", type:"mortgage", balance:520000, rate:3.1, monthly:2400, note:"剩余 22 年"},
+      {id:"d2", name:"车贷",     type:"carloan",  balance:80000,  rate:0,   monthly:0,    note:"免息分期"},
+      {id:"d3", name:"信用卡",   type:"card",     balance:8000,   rate:18.25, monthly:0,  note:"当期账单"}
+    ],
+    snaps:[
+      {m:"2026-06", a:1900000, d:700000},
+      {m:"2026-07", a:1930000, d:690000},
+      {m:"2026-08", a:1960000, d:670000},
+      {m:"2026-09", a:2020000, d:650000},
+      {m:"2026-10", a:2060000, d:630000},
+      {m:"2026-11", a:2096000, d:608000}
+    ]
+  };
+
+  const KEY = "assetBoard.v1";
+  let state = load();
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(raw){
+        const o = JSON.parse(raw);
+        if(o && Array.isArray(o.assets) && Array.isArray(o.debts)) return {assets:o.assets, debts:o.debts, snaps:o.snaps||[]};
+      }
+    }catch(e){}
+    const demo = JSON.parse(JSON.stringify(SAMPLE));
+    return demo;
+  }
+  function isDemo(){
+    try{
+      return JSON.stringify({assets:state.assets,debts:state.debts,snaps:state.snaps})===JSON.stringify(SAMPLE);
+    }catch(e){ return false; }
+  }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+  const $ = id => document.getElementById(id);
+  const fmt = n => (Number(n)||0).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const wan = n => (Number(n)||0)/10000;
+  const pct = (a,b) => b>0 ? (a/b*100) : 0;
+  const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function sumAssets(){ return state.assets.reduce((s,a)=>s+(Number(a.amount)||0),0); }
+  function sumDebts(){ return state.debts.reduce((s,d)=>s+(Number(d.balance)||0),0); }
+  function catName(id){ const c=CATS.find(x=>x.id===id); return c?c.name:"其他"; }
+  function catColor(id){ const c=CATS.find(x=>x.id===id); return c?getComputedStyle(document.documentElement).getPropertyValue(c.c).trim():"#ccc"; }
+
+  /* ---------- KPI ---------- */
+  function renderKPI(){
+    const A=sumAssets(), D=sumDebts(), N=A-D;
+    const liquid = state.assets.filter(a=>a.liq==="L0").reduce((s,a)=>s+(Number(a.amount)||0),0);
+    const monthly = state.debts.reduce((s,d)=>s+(Number(d.monthly)||0),0);
+    $("kAssets").innerHTML = fmt(wan(A)) + "<em>万</em>";
+    $("kAssetsMini").textContent = "共 " + state.assets.length + " 项";
+    $("kDebts").innerHTML = fmt(wan(D)) + "<em>万</em>";
+    $("kDebtsMini").textContent = "月供合计 " + fmt(monthly) + " 元";
+    $("kNet").innerHTML = fmt(wan(N)) + "<em>万</em>";
+    $("kNetMini").textContent = N>=0 ? "资产覆盖负债" : "资不抵债";
+    const r = A>0 ? D/A*100 : 0;
+    $("kRatio").innerHTML = r.toFixed(1) + "<em>%</em>";
+    $("kRatioMini").textContent = r<30 ? "负债水平健康" : (r<50 ? "负债偏高，注意现金流" : "负债过高");
+    $("kLiquid").innerHTML = fmt(wan(liquid)) + "<em>万</em>";
+    $("kLiquidMini").textContent = "占总资产 " + (A>0?(liquid/A*100).toFixed(1):"0.0") + "%";
+    $("stamp").textContent = "更新于 " + new Date().toLocaleString("zh-CN",{hour12:false});
+    $("demoBadge").style.display = isDemo() ? "inline-block" : "none";
+  }
+
+  /* ---------- 环形图 ---------- */
+  function renderDonut(){
+    const A = sumAssets();
+    const svg = $("donutSvg"), lg = $("assetLegend");
+    const rows = CATS.map(c=>({...c, amt: state.assets.filter(a=>a.cat===c.id).reduce((s,a)=>s+(Number(a.amount)||0),0)}))
+                     .filter(r=>r.amt>0).sort((a,b)=>b.amt-a.amt);
+    const R=68, C=2*Math.PI*R;
+    let html = `<circle cx="90" cy="90" r="${R}" fill="none" stroke="#eef0f3" stroke-width="26"/>`;
+    let acc=0;
+    rows.forEach(r=>{
+      const len = A>0 ? r.amt/A*C : 0;
+      const col = catColor(r.id);
+      html += `<circle cx="90" cy="90" r="${R}" fill="none" stroke="${col}" stroke-width="26"
+        stroke-dasharray="${Math.max(len-1.5,0)} ${C}" stroke-dashoffset="${-acc}"
+        transform="rotate(-90 90 90)"><title>${esc(r.name)} ${fmt(wan(r.amt))}万</title></circle>`;
+      acc += len;
+    });
+    html += `<text x="90" y="84" text-anchor="middle" font-size="11" fill="#6b7280">总资产</text>
+             <text x="90" y="105" text-anchor="middle" font-size="17" font-weight="600" fill="#1c2024">${fmt(wan(A))}</text>
+             <text x="90" y="120" text-anchor="middle" font-size="10" fill="#9aa1ab">万元</text>`;
+    svg.innerHTML = html;
+
+    if(!rows.length){ lg.innerHTML = `<div class="empty">还没有资产，点右上角「+ 资产」开始</div>`; return; }
+    lg.innerHTML = rows.map(r=>{
+      const p = A>0 ? r.amt/A*100 : 0;
+      return `<div class="row"><span class="dot" style="background:${catColor(r.id)}"></span>
+        <span class="nm">${esc(r.name)}</span>
+        <span class="am">${fmt(wan(r.amt))}</span>
+        <span class="pc">${p.toFixed(1)}%</span></div>`;
+    }).join("");
+  }
+
+  /* ---------- 横条 ---------- */
+  function barHTML(label, val, max, color, right){
+    const w = max>0 ? Math.max(val/max*100, val>0?1.5:0) : 0;
+    return `<div class="bar"><div class="top"><b>${esc(label)}</b><span>${right}</span></div>
+      <div class="track"><div class="fill" style="width:${w}%;background:${color}"></div></div></div>`;
+  }
+
+  function renderDebtBars(){
+    const D = sumDebts();
+    const rows = DTS.map(t=>({...t, amt: state.debts.filter(d=>d.type===t.id).reduce((s,d)=>s+(Number(d.balance)||0),0)}))
+                    .filter(r=>r.amt>0).sort((a,b)=>b.amt-a.amt);
+    const box = $("debtBars");
+    if(!rows.length){ box.innerHTML = `<div class="empty">暂无负债</div>`; return; }
+    const max = Math.max(...rows.map(r=>r.amt));
+    const cols = ["#d96a7a","#e88b4b","#e8b84b","#8fce5a","#7a8ba3"];
+    box.innerHTML = rows.map((r,i)=>barHTML(r.name, r.amt, max, cols[i%cols.length],
+      fmt(wan(r.amt))+" 万 · "+(D>0?(r.amt/D*100).toFixed(1):"0")+"%")).join("");
+  }
+
+  function renderLiqBars(){
+    const A = sumAssets();
+    const rows = LIQ.map(l=>({...l, amt: state.assets.filter(a=>a.liq===l.id).reduce((s,a)=>s+(Number(a.amount)||0),0)}));
+    const max = Math.max(...rows.map(r=>r.amt), 0);
+    const cols = {L0:"#2e9e6b", L1:"#2f6feb", L2:"#e8b84b", L3:"#9b7ad9"};
+    const box = $("liqBars");
+    if(A<=0){ box.innerHTML = `<div class="empty">暂无数据</div>`; return; }
+    box.innerHTML = rows.map(r=>barHTML(r.name, r.amt, max, cols[r.id],
+      fmt(wan(r.amt))+" 万 · "+(A>0?(r.amt/A*100).toFixed(1):"0")+"%")).join("");
+  }
+
+  /* ---------- 趋势折线 ---------- */
+  function renderTrend(){
+    const svg = $("trendSvg");
+    const pts = (state.snaps||[]).slice().sort((a,b)=>a.m<b.m?-1:1);
+    const W=540, H=210, P={l:52,r:16,t:16,b:26};
+    if(pts.length===0){
+      svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="12" fill="#9aa1ab">还没有快照，在下方录入一个月份</text>`;
+      return;
+    }
+    const vals = pts.map(p=>(Number(p.a)||0)-(Number(p.d)||0));
+    let mn = Math.min(...vals), mx = Math.max(...vals);
+    if(mn===mx){ mn -= 10000; mx += 10000; }
+    const pad = (mx-mn)*0.15; mn-=pad; mx+=pad;
+    const X = i => pts.length===1 ? (P.l+(W-P.l-P.r)/2) : P.l + i*(W-P.l-P.r)/(pts.length-1);
+    const Y = v => H-P.b - (v-mn)/(mx-mn)*(H-P.t-P.b);
+
+    let g = "";
+    for(let k=0;k<=3;k++){
+      const y = P.t + k*(H-P.t-P.b)/3;
+      const v = mx - k*(mx-mn)/3;
+      g += `<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="#eef0f3" stroke-width="1"/>`;
+      g += `<text x="${P.l-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#9aa1ab">${(v/10000).toFixed(0)}万</text>`;
+    }
+    const line = pts.map((p,i)=>`${i===0?"M":"L"}${X(i).toFixed(1)},${Y(vals[i]).toFixed(1)}`).join(" ");
+    const area = `${line} L${X(pts.length-1).toFixed(1)},${H-P.b} L${X(0).toFixed(1)},${H-P.b} Z`;
+    let dots = pts.map((p,i)=>{
+      const last = i===pts.length-1;
+      return `<circle cx="${X(i).toFixed(1)}" cy="${Y(vals[i]).toFixed(1)}" r="${last?4.5:3}" fill="#fff" stroke="#2f6feb" stroke-width="2"><title>${esc(p.m)} 净资产 ${fmt(wan(vals[i]))} 万</title></circle>`;
+    }).join("");
+    let labels = pts.map((p,i)=>{
+      if(pts.length>8 && i%2===1 && i!==pts.length-1) return "";
+      return `<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#9aa1ab">${esc(p.m.slice(2))}</text>`;
+    }).join("");
+    const lastVal = vals[vals.length-1], prev = vals.length>1?vals[vals.length-2]:null;
+    let badge = "";
+    if(prev!==null){
+      const diff = lastVal-prev, up = diff>=0;
+      badge = `<text x="${W-P.r}" y="${P.t+8}" text-anchor="end" font-size="11" fill="${up?"#2e9e6b":"#d94a4a"}">环比 ${up?"+":""}${fmt(wan(diff))} 万</text>`;
+    }
+    svg.innerHTML = `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#2f6feb" stop-opacity=".18"/>
+        <stop offset="100%" stop-color="#2f6feb" stop-opacity="0"/></linearGradient></defs>
+      ${g}<path d="${area}" fill="url(#ga)"/>
+      <path d="${line}" fill="none" stroke="#2f6feb" stroke-width="2" stroke-linejoin="round"/>
+      ${dots}${labels}${badge}`;
+  }
+
+  /* ---------- 明细表 ---------- */
+  function opt(list, cur){
+    return list.map(o=>`<option value="${o.id}"${o.id===cur?" selected":""}>${o.name}</option>`).join("");
+  }
+
+  function renderAssetTable(){
+    const tb = $("assetBody");
+    if(!state.assets.length){
+      tb.innerHTML = `<tr><td colspan="6"><div class="empty">还没有资产，点「+ 新增一行」</div></td></tr>`;
+      $("assetTotal").textContent = fmt(0) + " 元";
+      return;
+    }
+    tb.innerHTML = state.assets.map(a=>`
+      <tr data-id="${a.id}">
+        <td><input data-f="name" value="${esc(a.name)}" placeholder="名称"></td>
+        <td><select data-f="cat">${opt(CATS, a.cat)}</select></td>
+        <td><select data-f="liq">${opt(LIQ, a.liq)}</select></td>
+        <td class="r"><input class="num" data-f="amount" type="number" step="0.01" value="${Number(a.amount)||0}"></td>
+        <td><input data-f="note" value="${esc(a.note||"")}" placeholder="—"></td>
+        <td><button class="del" title="删除">×</button></td>
+      </tr>`).join("");
+    $("assetTotal").textContent = fmt(sumAssets()) + " 元";
+  }
+
+  function renderDebtTable(){
+    const tb = $("debtBody");
+    if(!state.debts.length){
+      tb.innerHTML = `<tr><td colspan="7"><div class="empty">还没有负债，点「+ 新增一行」</div></td></tr>`;
+      $("debtTotal").textContent = fmt(0) + " 元";
+      return;
+    }
+    tb.innerHTML = state.debts.map(d=>`
+      <tr data-id="${d.id}">
+        <td><input data-f="name" value="${esc(d.name)}" placeholder="名称"></td>
+        <td><select data-f="type">${opt(DTS, d.type)}</select></td>
+        <td class="r"><input class="num" data-f="balance" type="number" step="0.01" value="${Number(d.balance)||0}"></td>
+        <td class="r"><input class="num" data-f="rate" type="number" step="0.01" value="${Number(d.rate)||0}"></td>
+        <td class="r"><input class="num" data-f="monthly" type="number" step="0.01" value="${Number(d.monthly)||0}"></td>
+        <td><input data-f="note" value="${esc(d.note||"")}" placeholder="—"></td>
+        <td><button class="del" title="删除">×</button></td>
+      </tr>`).join("");
+    $("debtTotal").textContent = fmt(sumDebts()) + " 元";
+  }
+
+  function renderCharts(){
+    renderKPI(); renderDonut(); renderDebtBars(); renderLiqBars(); renderTrend();
+  }
+  function renderTables(){ renderAssetTable(); renderDebtTable(); }
+  function renderAll(){ renderCharts(); renderTables(); }
+
+  /* ---------- 事件 ---------- */
+  function bindTable(tbody, arrName, isDebt){
+    tbody.addEventListener("input", e=>{
+      const inp = e.target;
+      if(!inp.matches("input,select")) return;
+      const tr = inp.closest("tr"); if(!tr) return;
+      const item = state[arrName].find(x=>x.id===tr.dataset.id); if(!item) return;
+      const f = inp.dataset.f;
+      item[f] = (f==="amount"||f==="balance"||f==="rate"||f==="monthly") ? (parseFloat(inp.value)||0) : inp.value;
+      save(); renderCharts(); renderTotals();
+    });
+    tbody.addEventListener("change", e=>{
+      const inp = e.target;
+      if(inp.tagName==="SELECT"){
+        const tr = inp.closest("tr");
+        const item = state[arrName].find(x=>x.id===tr.dataset.id);
+        if(item){ item[inp.dataset.f] = inp.value; save(); renderCharts(); }
+      }
+    });
+    tbody.addEventListener("click", e=>{
+      if(e.target.matches(".del")){
+        const tr = e.target.closest("tr");
+        state[arrName] = state[arrName].filter(x=>x.id!==tr.dataset.id);
+        save(); renderAll();
+      }
+    });
+  }
+  function renderTotals(){
+    $("assetTotal").textContent = fmt(sumAssets()) + " 元";
+    $("debtTotal").textContent = fmt(sumDebts()) + " 元";
+  }
+
+  let seq = Date.now();
+  function uid(){ return "x" + (seq++); }
+
+  function addAsset(){
+    state.assets.push({id:uid(), name:"", cat:"cash", liq:"L0", amount:0, note:""});
+    save(); renderAll();
+  }
+  function addDebt(){
+    state.debts.push({id:uid(), name:"", type:"card", balance:0, rate:0, monthly:0, note:""});
+    save(); renderAll();
+  }
+
+  $("btnAddA").onclick = addAsset;
+  $("btnAddA2").onclick = addAsset;
+  $("btnAddD").onclick = addDebt;
+  $("btnAddD2").onclick = addDebt;
+
+  $("btnSnap").onclick = ()=>{
+    const m = $("snapMonth").value.trim();
+    if(!m){ alert("先选月份"); return; }
+    const a = parseFloat($("snapAssets").value) || sumAssets();
+    const d = parseFloat($("snapDebts").value) || sumDebts();
+    const i = state.snaps.findIndex(s=>s.m===m);
+    if(i>=0) state.snaps[i] = {m,a,d}; else state.snaps.push({m,a,d});
+    state.snaps.sort((x,y)=>x.m<y.m?-1:1);
+    $("snapAssets").value=""; $("snapDebts").value="";
+    save(); renderTrend();
+  };
+
+  $("btnExport").onclick = ()=>{
+    const blob = new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+    const a = document.createElement("a");
+    const t = new Date().toISOString().slice(0,10);
+    a.href = URL.createObjectURL(blob);
+    a.download = "资产数据_" + t + ".json";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+  };
+  $("btnImport").onclick = ()=> $("fileIn").click();
+  $("fileIn").onchange = e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = ()=>{
+      try{
+        const o = JSON.parse(r.result);
+        if(!o || !Array.isArray(o.assets)) throw new Error("格式不对");
+        state = {assets:o.assets, debts:Array.isArray(o.debts)?o.debts:[], snaps:Array.isArray(o.snaps)?o.snaps:[]};
+        save(); renderAll();
+      }catch(err){ alert("导入失败：" + err.message); }
+    };
+    r.readAsText(f, "utf-8");
+    e.target.value = "";
+  };
+  $("btnPrint").onclick = ()=> window.print();
+  $("btnClear").onclick = ()=>{
+    if(!confirm("清空所有资产、负债和快照？此操作不可撤销（建议先导出备份）")) return;
+    state = {assets:[], debts:[], snaps:[]};
+    save(); renderAll();
+  };
+
+  bindTable($("assetBody"), "assets", false);
+  bindTable($("debtBody"), "debts", true);
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

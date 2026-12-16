@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BMI 计算器 · 身体质量指数</title>
+<style>
+  :root{
+    --bg:#f2f6f5;
+    --card:#fff;
+    --ink:#16211f;
+    --sub:#68797a;
+    --line:#e2eae9;
+    --brand:#0e8a74;
+    --brand2:#38b593;
+    --soft:#e7f4f0;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:34px 18px 70px;min-height:100vh;color:var(--ink);
+    font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:
+      radial-gradient(820px 460px at -5% -10%, rgba(56,181,147,.18), transparent 60%),
+      radial-gradient(700px 440px at 105% 0%, rgba(14,138,116,.10), transparent 55%),
+      var(--bg);
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  header{margin-bottom:20px}
+  .kicker{font-size:12px;letter-spacing:2px;color:var(--brand);display:flex;align-items:center;gap:8px}
+  .kicker i{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px var(--soft)}
+  h1{font-size:25px;margin:8px 0 4px;font-weight:650;letter-spacing:.3px}
+  header p{margin:0;color:var(--sub);font-size:13px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:0 2px 12px rgba(22,33,31,.045)}
+  .card h2{font-size:14.5px;margin:0 0 14px;display:flex;align-items:center;gap:8px;font-weight:650}
+  .card h2::before{content:"";width:4px;height:15px;border-radius:2px;background:linear-gradient(180deg,var(--brand),var(--brand2))}
+  .card h2 small{font-weight:400;color:var(--sub);font-size:12px;margin-left:2px}
+
+  .inputs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:640px){.inputs{grid-template-columns:1fr}}
+  .fld{display:flex;flex-direction:column;gap:7px}
+  .fld label{font-size:12.5px;color:var(--sub);display:flex;justify-content:space-between}
+  .fld label b{color:var(--ink);font-weight:600}
+  .inu{display:flex;align-items:center;border:1px solid var(--line);border-radius:11px;background:#f8fbfa;padding:0 12px;transition:.15s}
+  .inu:focus-within{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(14,138,116,.12)}
+  .inu input{flex:1;border:0;background:transparent;outline:0;font:600 21px/1.3 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;color:var(--ink);padding:10px 0;min-width:0;-moz-appearance:textfield}
+  .inu input::-webkit-outer-spin-button,.inu input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .inu span{color:var(--sub);font-size:13px;margin-left:8px}
+  input[type=range]{width:100%;accent-color:var(--brand);margin:2px 0 0}
+
+  .std-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  .std-row span{font-size:12.5px;color:var(--sub);margin-right:2px}
+  .seg{display:inline-flex;background:#eef4f2;border-radius:9px;padding:3px;gap:2px}
+  .seg button{border:0;background:transparent;font:inherit;font-size:12.5px;color:var(--sub);padding:5px 13px;border-radius:7px;cursor:pointer;transition:.15s}
+  .seg button.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+
+  /* 结果 */
+  .result-top{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .bignum{display:flex;align-items:baseline;gap:8px}
+  .bignum .v{font:700 54px/1 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;letter-spacing:-1px}
+  .bignum .u{font-size:12px;color:var(--sub)}
+  .pill{font-size:13px;font-weight:600;border-radius:999px;padding:5px 14px}
+  .advice{color:var(--sub);font-size:13px;margin-left:auto;max-width:330px;text-align:right}
+  @media(max-width:640px){.advice{margin-left:0;text-align:left}}
+
+  .gauge{position:relative;margin-top:20px}
+  .bar{position:relative;display:flex;height:14px;border-radius:10px;overflow:hidden;gap:2px}
+  .bar i{display:block;height:100%}
+  .marker{position:absolute;top:-7px;width:4px;height:28px;border-radius:3px;background:var(--ink);transform:translateX(-50%);transition:left .25s cubic-bezier(.4,0,.2,1);box-shadow:0 0 0 2px #fff}
+  .marker::after{content:"";position:absolute;left:-3px;top:-6px;width:10px;height:10px;background:var(--ink);border-radius:50%;border:2px solid #fff}
+  .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:9px;font-variant-numeric:tabular-nums}
+  .labels{display:flex;gap:2px;margin-top:8px;font-size:12px;font-weight:600}
+  .labels span{text-align:center;overflow:hidden;white-space:nowrap}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  @media(max-width:640px){.stats{grid-template-columns:1fr}}
+  .stat{background:#f6faf9;border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+  .stat .k{font-size:11.5px;color:var(--sub)}
+  .stat .v{font-size:15px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+  .stat .s{font-size:11.5px;color:var(--sub);margin-top:1px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  th{font-size:12px;color:var(--sub);font-weight:500;background:#f7faf9}
+  tr:last-child td{border-bottom:0}
+  td.n{font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}
+  tr.cur td{background:rgba(14,138,116,.07);font-weight:600}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+
+  .toolbar{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .btn{font:inherit;font-size:13px;border-radius:9px;padding:8px 16px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);transition:.15s}
+  .btn:hover{border-color:#c5d6d2;background:#fafcfb}
+  .btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:0;font-weight:600;box-shadow:0 4px 12px rgba(14,138,116,.25)}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .msg{font-size:12.5px;margin-left:auto}
+  .msg.err{color:#d64545}
+  .msg.ok{color:var(--brand)}
+  .note{font-size:12.5px;color:var(--sub);line-height:1.8;margin:0;padding-left:18px}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,18px);opacity:0;pointer-events:none;background:#16211f;color:#fff;font-size:13px;padding:9px 18px;border-radius:999px;transition:.2s;z-index:9}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  code{font-family:Consolas,Menlo,monospace;font-size:12px;background:#eef4f2;border-radius:4px;padding:1px 5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker"><i></i>BMI CALCULATOR</div>
+    <h1>BMI 计算器</h1>
+    <p>输入身高、体重，实时得出身体质量指数、分级与健康体重范围。纯本地计算，数据不上传。</p>
+  </header>
+
+  <div class="card">
+    <h2>输入 <small>拖动滑块或直接输入数字</small></h2>
+    <div class="inputs">
+      <div class="fld">
+        <label><b>身高</b><span id="hHint"></span></label>
+        <div class="inu"><input type="number" id="h" value="170" min="80" max="250" step="0.5" inputmode="decimal"><span>cm</span></div>
+        <input type="range" id="hr" min="120" max="220" step="1" value="170">
+      </div>
+      <div class="fld">
+        <label><b>体重</b><span id="wHint"></span></label>
+        <div class="inu"><input type="number" id="w" value="65" min="20" max="300" step="0.1" inputmode="decimal"><span>kg</span></div>
+        <input type="range" id="wr" min="30" max="150" step="0.5" value="65">
+      </div>
+    </div>
+    <div class="std-row">
+      <span>分级标准</span>
+      <div class="seg" id="stdSeg">
+        <button class="on" data-std="cn">中国成人标准</button>
+        <button data-std="who">WHO 国际标准</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>计算结果 <small id="formulaTip">BMI = 体重(kg) ÷ 身高(m)²</small></h2>
+    <div class="result-top">
+      <div class="bignum"><span class="v" id="bmiVal">—</span><span class="u">kg/m²</span></div>
+      <span class="pill" id="bmiCat" style="background:#eef4f2;color:#68797a">等待输入</span>
+      <div class="advice" id="advice"></div>
+    </div>
+
+    <div class="gauge">
+      <div class="bar" id="bar"></div>
+      <div class="marker" id="marker" style="left:0;opacity:0"></div>
+      <div class="labels" id="catLabels"></div>
+      <div class="scale"><span>15</span><span>20</span><span>25</span><span>30</span><span>35</span></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">健康体重范围</div><div class="v" id="stRange">—</div><div class="s" id="stRangeSub">按当前身高换算</div></div>
+      <div class="stat"><div class="k">距离健康区间</div><div class="v" id="stDiff">—</div><div class="s" id="stDiffSub"></div></div>
+      <div class="stat"><div class="k">分级区间</div><div class="v" id="stZone">—</div><div class="s" id="stZoneSub"></div></div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn primary" id="btnCopy">复制结果</button>
+      <button class="btn" id="btnReset">恢复默认</button>
+      <span class="msg" id="msg"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>分级对照表 <small id="tblTip">中国成人标准</small></h2>
+    <table>
+      <thead><tr><th>等级</th><th>BMI 范围 (kg/m²)</th><th>说明</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <ul class="note">
+      <li>BMI 只反映体重与身高的比例，不能区分肌肉和脂肪。肌肉发达的健身人群可能被误判为超重。</li>
+      <li>孕妇、儿童青少年、老年人及水肿患者不适用本计算器，请遵医嘱或改用对应专用标准。</li>
+      <li>中国成人标准：偏瘦 &lt;18.5，正常 18.5–23.9，超重 24.0–27.9，肥胖 ≥28.0（《中国成人超重和肥胖症预防控制指南》）。</li>
+      <li>WHO 标准：偏瘦 &lt;18.5，正常 18.5–24.9，超重 25.0–29.9，肥胖 ≥30.0。</li>
+      <li>结果仅供参考，不构成医学诊断。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+
+  var STDS = {
+    cn: {
+      name:'中国成人标准',
+      cats:[
+        {label:'偏瘦', max:18.5, color:'#4a90d9', desc:'体重偏低，可适当增加营养摄入'},
+        {label:'正常', max:24,   color:'#19a974', desc:'体重在健康范围内，继续保持'},
+        {label:'超重', max:28,   color:'#e8a33d', desc:'体重偏高，建议控制饮食并多运动'},
+        {label:'肥胖', max:Infinity, color:'#e05252', desc:'建议调整生活方式，必要时咨询医生'}
+      ],
+      table:[
+        ['偏瘦','< 18.5','营养不足风险，建议均衡饮食、适度增重'],
+        ['正常','18.5 – 23.9','健康区间，保持规律饮食与运动'],
+        ['超重','24.0 – 27.9','慢病风险增加，建议控制体重'],
+        ['肥胖','≥ 28.0','建议到医疗机构评估并制定减重方案']
+      ]
+    },
+    who: {
+      name:'WHO 国际标准',
+      cats:[
+        {label:'偏瘦', max:18.5, color:'#4a90d9', desc:'体重偏低，可适当增加营养摄入'},
+        {label:'正常', max:25,   color:'#19a974', desc:'体重在健康范围内，继续保持'},
+        {label:'超重', max:30,   color:'#e8a33d', desc:'体重偏高，建议控制饮食并多运动'},
+        {label:'肥胖', max:Infinity, color:'#e05252', desc:'建议调整生活方式，必要时咨询医生'}
+      ],
+      table:[
+        ['偏瘦','< 18.5','营养不足风险，建议均衡饮食、适度增重'],
+        ['正常','18.5 – 24.9','健康区间，保持规律饮食与运动'],
+        ['超重','25.0 – 29.9','慢病风险增加，建议控制体重'],
+        ['肥胖','≥ 30.0','建议到医疗机构评估并制定减重方案']
+      ]
+    }
+  };
+
+  var std = 'cn';
+  var hIn = $('h'), wIn = $('w'), hr = $('hr'), wr = $('wr');
+
+  function fmt(n, d){ d = (d===undefined)?1:d; return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toFixed(d); }
+
+  function renderStandard(){
+    var s = STDS[std];
+    // 色带
+    var edges = [15, s.cats[0].max, s.cats[1].max, s.cats[2].max, 35];
+    var bar = $('bar');
+    bar.innerHTML = '';
+    for (var i=0;i<s.cats.length;i++){
+      var seg = document.createElement('i');
+      seg.style.flex = (edges[i+1]-edges[i]) + ' 0 0';
+      seg.style.background = s.cats[i].color;
+      bar.appendChild(seg);
+    }
+    // 分类标签
+    var lab = $('catLabels');
+    lab.innerHTML = '';
+    for (var j=0;j<s.cats.length;j++){
+      var sp = document.createElement('span');
+      sp.style.flex = (edges[j+1]-edges[j]) + ' 0 0';
+      sp.style.color = s.cats[j].color;
+      sp.textContent = s.cats[j].label;
+      lab.appendChild(sp);
+    }
+    // 表格
+    $('tbody').innerHTML = s.table.map(function(r){
+      return '<tr><td><span class="dot" style="background:'+(r[0]==='偏瘦'?s.cats[0].color:r[0]==='正常'?s.cats[1].color:r[0]==='超重'?s.cats[2].color:s.cats[3].color)+'"></span>'+r[0]+'</td><td class="n">'+r[1]+'</td><td>'+r[2]+'</td></tr>';
+    }).join('');
+    $('tblTip').textContent = s.name;
+  }
+
+  function calc(){
+    var h = parseFloat(hIn.value), w = parseFloat(wIn.value);
+    var msg = $('msg');
+    msg.textContent = ''; msg.className = 'msg';
+
+    if (!(h >= 60 && h <= 250) || !(w >= 10 && w <= 500) || !isFinite(h) || !isFinite(w)){
+      $('bmiVal').textContent = '—';
+      var c0 = $('bmiCat'); c0.textContent = '等待输入'; c0.style.background = '#eef4f2'; c0.style.color = '#68797a';
+      $('advice').textContent = '';
+      $('marker').style.opacity = 0;
+      $('stRange').textContent = '—'; $('stDiff').textContent = '—'; $('stZone').textContent = '—';
+      $('stDiffSub').textContent = ''; $('stZoneSub').textContent = '';
+      if (hIn.value !== '' || wIn.value !== ''){ msg.textContent = '请输入合理的身高（60–250 cm）和体重（10–500 kg）'; msg.className = 'msg err'; }
+      return;
+    }
+
+    var hm = h/100;
+    var bmi = w/(hm*hm);
+    var s = STDS[std];
+    var cat = s.cats[s.cats.length-1];
+    for (var i=0;i<s.cats.length;i++){ if (bmi < s.cats[i].max){ cat = s.cats[i]; break; } }
+
+    $('bmiVal').textContent = fmt(bmi, 1);
+    var pill = $('bmiCat');
+    pill.textContent = cat.label;
+    pill.style.background = cat.color + '22';
+    pill.style.color = cat.color;
+    $('advice').textContent = cat.desc;
+
+    // 指针
+    var pct = Math.max(0, Math.min(100, (bmi-15)/20*100));
+    var mk = $('marker');
+    mk.style.left = pct + '%';
+    mk.style.opacity = 1;
+    mk.style.background = cat.color;
+
+    // 健康范围
+    var lo = s.cats[0].max * hm * hm;
+    var hi = s.cats[1].max * hm * hm;
+    $('stRange').textContent = fmt(lo,1) + ' – ' + fmt(hi,1) + ' kg';
+    $('stRangeSub').textContent = 'BMI ' + s.cats[0].max + ' – ' + fmt(s.cats[1].max - 0.1, 1);
+
+    // 距离
+    var diff;
+    if (bmi < s.cats[0].max){
+      diff = lo - w;
+      $('stDiff').textContent = '需增重 ' + fmt(diff,1) + ' kg';
+      $('stDiffSub').textContent = '达到 BMI ' + s.cats[0].max + ' 的下限';
+    } else if (bmi >= s.cats[1].max){
+      diff = w - hi;
+      $('stDiff').textContent = '需减重 ' + fmt(diff,1) + ' kg';
+      $('stDiffSub').textContent = '降到 BMI ' + s.cats[1].max + ' 以下';
+    } else {
+      $('stDiff').textContent = '无需调整';
+      $('stDiffSub').textContent = '已在健康体重区间内';
+    }
+
+    // 区间
+    var lower = (i===0) ? 0 : s.cats[i-1].max;
+    $('stZone').textContent = (i===0 ? '< ' + s.cats[0].max : (cat.max === Infinity ? '≥ ' + lower : fmt(lower,1) + ' – ' + fmt(cat.max - 0.1,1)));
+    $('stZoneSub').textContent = cat.label + ' · ' + s.name;
+
+    $('hHint').textContent = fmt(h,0) + ' cm';
+    $('wHint').textContent = fmt(w,1) + ' kg';
+  }
+
+  function bindRange(num, rng, map){
+    num.addEventListener('input', function(){
+      var v = parseFloat(num.value);
+      if (isFinite(v)) rng.value = Math.max(rng.min, Math.min(rng.max, map ? map(v) : v));
+      calc();
+    });
+    rng.addEventListener('input', function(){
+      num.value = map ? map(parseFloat(rng.value)) : rng.value;
+      calc();
+    });
+  }
+  bindRange(hIn, hr);
+  bindRange(wIn, wr);
+
+  $('stdSeg').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    std = b.dataset.std;
+    Array.prototype.forEach.call(this.children, function(x){ x.classList.toggle('on', x === b); });
+    renderStandard();
+    calc();
+  });
+
+  $('btnReset').addEventListener('click', function(){
+    hIn.value = 170; wIn.value = 65; hr.value = 170; wr.value = 65;
+    calc();
+  });
+
+  $('btnCopy').addEventListener('click', function(){
+    var v = $('bmiVal').textContent;
+    if (v === '—'){ toast('请先输入身高和体重'); return; }
+    var txt = '我的 BMI 是 ' + v + '（' + $('bmiCat').textContent + '）。身高 ' + hIn.value + ' cm，体重 ' + wIn.value + ' kg，健康体重范围 ' + $('stRange').textContent + '。';
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast('结果已复制'); }, function(){ toast('复制失败，请手动选择复制'); });
+    } else { toast('当前浏览器不支持自动复制'); }
+  });
+
+  var toastTimer;
+  function toast(t){
+    var el = $('toast'); el.textContent = t; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 1600);
+  }
+
+  renderStandard();
+  calc();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>孩子血型预测 · ABO / Rh 遗传推算</title>
+<style>
+  :root{
+    --bg:#f3f6fb;
+    --card:#fff;
+    --ink:#182032;
+    --sub:#6c7890;
+    --line:#e1e8f2;
+    --brand:#3f6fd8;
+    --brand2:#6b8ff0;
+    --soft:#e9f0fc;
+    --radius:16px;
+    --O:#e05a5a;
+    --A:#3f7fe0;
+    --B:#17a08a;
+    --AB:#8e5cd9;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:34px 18px 70px;min-height:100vh;color:var(--ink);
+    font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:
+      radial-gradient(820px 460px at -5% -10%, rgba(107,143,240,.18), transparent 60%),
+      radial-gradient(700px 440px at 105% 0%, rgba(63,111,216,.10), transparent 55%),
+      var(--bg);
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  header{margin-bottom:20px}
+  .kicker{font-size:12px;letter-spacing:2px;color:var(--brand);display:flex;align-items:center;gap:8px}
+  .kicker i{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px var(--soft)}
+  h1{font-size:25px;margin:8px 0 4px;font-weight:650;letter-spacing:.3px}
+  header p{margin:0;color:var(--sub);font-size:13px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:0 2px 12px rgba(24,32,50,.045)}
+  .card h2{font-size:14.5px;margin:0 0 14px;display:flex;align-items:center;gap:8px;font-weight:650}
+  .card h2::before{content:"";width:4px;height:15px;border-radius:2px;background:linear-gradient(180deg,var(--brand),var(--brand2))}
+  .card h2 small{font-weight:400;color:var(--sub);font-size:12px;margin-left:2px}
+
+  .parents{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:700px){.parents{grid-template-columns:1fr}}
+  .parent{border:1px solid var(--line);border-radius:13px;padding:15px;background:#fafcff}
+  .parent .ptitle{font-size:13.5px;font-weight:650;margin-bottom:10px;display:flex;align-items:center;gap:7px}
+  .parent .ptitle span{width:22px;height:22px;border-radius:7px;background:var(--soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  .abo{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .abo button{
+    border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:9px 0 8px;cursor:pointer;
+    font:inherit;color:var(--ink);transition:.15s;display:flex;flex-direction:column;align-items:center;gap:1px;
+  }
+  .abo button b{font-size:19px;font-weight:700;line-height:1.2;font-family:ui-monospace,Consolas,Menlo,monospace}
+  .abo button small{font-size:10.5px;color:var(--sub)}
+  .abo button:hover{border-color:#c3d2ef}
+  .abo button.on{border-color:var(--brand);background:var(--soft);box-shadow:0 0 0 2px rgba(63,111,216,.12)}
+  .abo button.on b{color:var(--brand)}
+
+  .geno-hint{font-size:12px;color:var(--sub);margin-top:9px}
+  .geno-hint code{font-family:Consolas,Menlo,monospace;font-size:11.5px;background:#eef3fb;color:#3b5a9e;border-radius:5px;padding:1px 6px;margin:0 2px}
+
+  .rh-row{display:flex;align-items:center;gap:8px;margin-top:11px;flex-wrap:wrap}
+  .rh-row .lbl{font-size:12.5px;color:var(--sub);margin-right:2px}
+  .rh-seg{display:inline-flex;background:#eaf1fb;border-radius:9px;padding:3px;gap:2px}
+  .rh-seg button{border:0;background:transparent;font:inherit;font-size:12.5px;color:var(--sub);padding:5px 13px;border-radius:7px;cursor:pointer;transition:.15s}
+  .rh-seg button.on{background:var(--brand);color:#fff;font-weight:600;box-shadow:0 1px 4px rgba(63,111,216,.35)}
+
+  .rh-quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;background:#f4f8fe;border:1px solid #dbe6f8;border-radius:10px;padding:8px 13px;font-size:13.5px;font-weight:600}
+  .rh-quick .rh-tag{font-size:11px;font-weight:600;background:var(--soft);color:var(--brand);border-radius:6px;padding:1px 8px}
+  .rh-quick .rh-txt{border-radius:4px;padding:0 3px;animation:rhIn .7s ease}
+  .rh-quick small{margin-left:auto;font-weight:400;font-size:11.5px;color:var(--sub)}
+  @keyframes rhIn{0%{background:#cfe1ff}100%{background:transparent}}
+
+  /* 结果 */
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+  @media(max-width:620px){.tiles{grid-template-columns:repeat(2,1fr)}}
+  .tile{border:1.5px solid var(--line);border-radius:13px;padding:13px 10px;text-align:center;background:#fbfcff;transition:.2s;position:relative;overflow:hidden}
+  .tile .t{font:700 30px/1.25 ui-monospace,Consolas,Menlo,monospace;letter-spacing:-.5px}
+  .tile .n{font-size:12px;color:var(--sub);margin-top:2px}
+  .tile .st{font-size:11.5px;font-weight:600;margin-top:7px;border-radius:999px;display:inline-block;padding:2px 10px;background:#eef2f8;color:var(--sub)}
+  .tile.yes{border-color:currentColor;box-shadow:0 6px 18px -12px rgba(24,32,50,.35)}
+  .tile.yes .t{color:currentColor}
+  .tile.yes .st{background:currentColor}
+  .tile.yes .st span{color:#fff}
+  .tile.no{opacity:.55}
+  .tile.no .t{color:#9aa5b8}
+  .tile.no .st{background:#e9edf4;color:#8b95a8}
+  .tile.yes[data-t=O]{color:var(--O)} .tile.yes[data-t=A]{color:var(--A)}
+  .tile.yes[data-t=B]{color:var(--B)} .tile.yes[data-t=AB]{color:var(--AB)}
+
+  .verdict{margin-top:14px;font-size:15px;font-weight:600}
+  .verdict b{color:var(--brand)}
+  .verdict small{display:block;font-weight:400;color:var(--sub);font-size:12.5px;margin-top:3px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:12px;color:var(--sub);font-weight:500;background:#f7faff;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td.n,td code{font-family:ui-monospace,Consolas,Menlo,monospace;font-variant-numeric:tabular-nums}
+  .tbl-scroll{overflow-x:auto}
+  .prob{display:inline-flex;align-items:center;gap:5px;margin:2px 8px 2px 0;font-size:12.5px;font-weight:600;white-space:nowrap}
+  .prob i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .prob small{font-weight:500;color:var(--sub)}
+
+  .adv{border:1px dashed #cdd8ec;border-radius:12px;padding:0 14px;background:#fafcff}
+  .adv summary{cursor:pointer;font-size:13px;font-weight:600;padding:12px 0;list-style:none;display:flex;align-items:center;gap:8px;color:var(--ink)}
+  .adv summary::-webkit-details-marker{display:none}
+  .adv summary::before{content:"+";width:18px;height:18px;border-radius:6px;background:var(--soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .adv[open] summary::before{content:"–"}
+  .adv-body{padding:2px 0 14px}
+  .adv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  @media(max-width:620px){.adv-grid{grid-template-columns:1fr}}
+  .adv-grid select{width:100%;appearance:auto;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;background:#fff;color:var(--ink);outline:0;margin-top:5px;cursor:pointer}
+  .adv-grid label{font-size:12px;color:var(--sub)}
+  .bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:#eef2f8;margin-top:6px}
+  .bar i{display:block;height:100%}
+  .brow{margin:9px 0}
+  .brow .bh{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+  .brow .bh span:last-child{font-family:ui-monospace,Consolas,Menlo,monospace}
+
+  .rhbox{border-radius:12px;padding:13px 15px;background:var(--soft);font-size:13.5px}
+  .rhbox b{display:block;margin-bottom:3px;font-size:14px}
+  .rhbox p{margin:4px 0 0;color:#4d5d7c;font-size:12.8px;line-height:1.8}
+
+  .note{font-size:12.5px;color:var(--sub);line-height:1.85;margin:0;padding-left:18px}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--brand)}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,18px);opacity:0;pointer-events:none;background:#182032;color:#fff;font-size:13px;padding:9px 18px;border-radius:999px;transition:.2s;z-index:9}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker"><i></i>BLOOD TYPE PREDICTOR</div>
+    <h1>孩子血型预测</h1>
+    <p>根据父母的血型（ABO 与 Rh），推算孩子可能出现的血型。纯本地计算，数据不上传。</p>
+  </header>
+
+  <div class="card">
+    <h2>选择父母血型 <small>点击选择，结果实时更新</small></h2>
+    <div class="parents">
+      <div class="parent" id="pFather">
+        <div class="ptitle"><span>父</span>父亲血型</div>
+        <div class="abo">
+          <button data-t="A"><b>A</b><small>A 型</small></button>
+          <button data-t="B"><b>B</b><small>B 型</small></button>
+          <button data-t="AB"><b>AB</b><small>AB 型</small></button>
+          <button data-t="O"><b>O</b><small>O 型</small></button>
+        </div>
+        <div class="geno-hint" id="fHint"></div>
+        <div class="rh-row">
+          <span class="lbl">Rh 血型</span>
+          <div class="rh-seg" id="fRhSeg">
+            <button data-rh="pos" class="on">阳性 Rh+</button>
+            <button data-rh="neg">阴性 Rh−</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="parent" id="pMother">
+        <div class="ptitle"><span>母</span>母亲血型</div>
+        <div class="abo">
+          <button data-t="A"><b>A</b><small>A 型</small></button>
+          <button data-t="B"><b>B</b><small>B 型</small></button>
+          <button data-t="AB"><b>AB</b><small>AB 型</small></button>
+          <button data-t="O"><b>O</b><small>O 型</small></button>
+        </div>
+        <div class="geno-hint" id="mHint"></div>
+        <div class="rh-row">
+          <span class="lbl">Rh 血型</span>
+          <div class="rh-seg" id="mRhSeg">
+            <button data-rh="pos" class="on">阳性 Rh+</button>
+            <button data-rh="neg">阴性 Rh−</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>孩子可能血型 <small>ABO 血型</small></h2>
+    <div class="tiles" id="tiles"></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="rh-quick" id="rhQuick"></div>
+  </div>
+
+  <div class="card">
+    <h2>Rh 血型（RhD） <small>与 ABO 独立遗传</small></h2>
+    <div class="rhbox" id="rhBox"></div>
+  </div>
+
+  <div class="card" id="scenarioCard">
+    <h2>按基因型逐一推算 <small>为什么有的血型只是“有可能”</small></h2>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr><th>父亲基因型</th><th>母亲基因型</th><th>孩子血型的概率</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <p class="geno-hint" style="margin-top:12px">说明：A 型对应基因型 <code>AA</code> 或 <code>Ai</code>，B 型对应 <code>BB</code> 或 <code>Bi</code>，AB 型为 <code>AB</code>，O 型为 <code>ii</code>。上表列出了父母血型下所有可能的基因型组合。</p>
+  </div>
+
+  <div class="card">
+    <details class="adv" id="adv">
+      <summary>精确计算：已知基因型 <small style="font-weight:400;color:var(--sub)">（如做过基因检测或想细看概率）</small></summary>
+      <div class="adv-body">
+        <div class="adv-grid">
+          <label>父亲基因型
+            <select id="fGeno"></select>
+          </label>
+          <label>母亲基因型
+            <select id="mGeno"></select>
+          </label>
+        </div>
+        <div id="advBars"></div>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <ul class="note">
+      <li>ABO 血型由 A、B、O 三个等位基因决定：<code>A</code> 和 <code>B</code> 为显性，<code>O</code> 为隐性。孩子从父母各得到一个基因，A + B 同时存在表现为 AB 型，两个 O 基因才表现为 O 型。</li>
+      <li>例如父母均为 O 型，孩子只能是 O 型；父母均为 AB 型，孩子可能是 A、B、AB，但不会是 O 型。</li>
+      <li>以上概率是每次怀孕的理论值，实际结果随机；个别罕见情况（孟买血型、嵌合体等）不在计算范围内。</li>
+      <li>Rh 系统按常见的 D 抗原简化推算：Rh 阴性一方为 dd；Rh 阳性一方可能是 DD 或 Dd。Rh 阴性母亲若要怀 Rh 阳性宝宝，存在新生儿溶血风险，产检时请务必告知医生血型，按医嘱检查和干预。</li>
+      <li>本工具仅供科普和参考，不能替代血型检测或医学诊断，孩子出生后请以医院血型检查结果为准。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+
+  var TYPES = ['O','A','B','AB'];
+  var COLOR = {O:'#e05a5a', A:'#3f7fe0', B:'#17a08a', AB:'#8e5cd9'};
+  var GENO = {
+    'AA':['A','A'], 'Ai':['A','i'],
+    'BB':['B','B'], 'Bi':['B','i'],
+    'AB':['A','B'], 'ii':['i','i']
+  };
+  var GENO_TYPES = {
+    'O':['ii'],
+    'A':['AA','Ai'],
+    'B':['BB','Bi'],
+    'AB':['AB']
+  };
+  var GENO_LABEL = {
+    'AA':'AA（A 型纯合）', 'Ai':'Ai（A 型，携带 O 基因）',
+    'BB':'BB（B 型纯合）', 'Bi':'Bi（B 型，携带 O 基因）',
+    'AB':'AB（AB 型）', 'ii':'ii（O 型）'
+  };
+
+  var state = { f:'A', m:'B', fRh:'pos', mRh:'pos' };
+  var rhQuickKey = '';
+
+  /* ---------- 血型计算 ---------- */
+  function pheno(a, b){
+    if (a === 'A' && b === 'B' || a === 'B' && b === 'A') return 'AB';
+    if (a === 'A' || b === 'A'){
+      if (a === 'B' || b === 'B') return 'AB';
+      return 'A';
+    }
+    if (a === 'B' || b === 'B') return 'B';
+    return 'O';
+  }
+
+  function distOf(fg, mg){
+    var fa = GENO[fg], ma = GENO[mg], d = {O:0, A:0, B:0, AB:0};
+    for (var i=0;i<2;i++) for (var j=0;j<2;j++){
+      d[pheno(fa[i], ma[j])]++;
+    }
+    var out = {};
+    TYPES.forEach(function(t){ if (d[t]) out[t] = d[t] * 25; });
+    return out;
+  }
+
+  function fmtProb(d){
+    return TYPES.filter(function(t){ return d[t]; }).map(function(t){ return t + ' ' + d[t] + '%'; });
+  }
+
+  /* ---------- 界面 ---------- */
+  function bindAbo(containerId, key){
+    var box = $(containerId);
+    // 注意：只绑定 .abo 里的血型按钮，父容器里还有 Rh 按钮（带 data-rh、没有 data-t）
+    var btns = box.querySelectorAll('.abo button[data-t]');
+    Array.prototype.forEach.call(btns, function(b){
+      if (b.dataset.t === state[key]) b.classList.add('on');
+      b.addEventListener('click', function(){
+        state[key] = b.dataset.t;
+        advTouched = false;
+        Array.prototype.forEach.call(btns, function(x){ x.classList.toggle('on', x === b); });
+        render();
+      });
+    });
+  }
+  function bindRh(containerId, key){
+    var box = $(containerId);
+    var btns = box.querySelectorAll('button[data-rh]');
+    Array.prototype.forEach.call(btns, function(b){
+      b.addEventListener('click', function(){
+        state[key] = b.dataset.rh;
+        Array.prototype.forEach.call(btns, function(x){ x.classList.toggle('on', x === b); });
+        render();
+      });
+    });
+  }
+
+  function hint(t){
+    var g = GENO_TYPES[t];
+    if (t === 'O') return '基因型只能是 <code>ii</code>';
+    if (t === 'AB') return '基因型只能是 <code>AB</code>';
+    return '基因型可能是 <code>' + g[0] + '</code> 或 <code>' + g[1] + '</code>';
+  }
+
+  function render(){
+    var f = state.f, m = state.m;
+    $('fHint').innerHTML = hint(f);
+    $('mHint').innerHTML = hint(m);
+
+    // 所有基因型组合
+    var combos = [];
+    GENO_TYPES[f].forEach(function(fg){
+      GENO_TYPES[m].forEach(function(mg){
+        combos.push({fg:fg, mg:mg, dist:distOf(fg, mg)});
+      });
+    });
+
+    // 可能 / 不可能
+    var possible = {};
+    combos.forEach(function(c){
+      Object.keys(c.dist).forEach(function(t){ possible[t] = true; });
+    });
+    var poss = TYPES.filter(function(t){ return possible[t]; });
+    var imp = TYPES.filter(function(t){ return !possible[t]; });
+
+    // 四宫格
+    var html = '';
+    TYPES.forEach(function(t){
+      var ok = !!possible[t];
+      html += '<div class="tile ' + (ok ? 'yes' : 'no') + '" data-t="' + t + '">' +
+        '<div class="t">' + t + '</div>' +
+        '<div class="n">' + t + ' 型</div>' +
+        '<div class="st"><span>' + (ok ? '可能' : '不可能') + '</span></div>' +
+      '</div>';
+    });
+    $('tiles').innerHTML = html;
+
+    // 结论语
+    var v = $('verdict');
+    if (poss.length === 1){
+      v.innerHTML = '孩子只能是 <b>' + poss[0] + ' 型</b><small>父母的血型组合下，孩子只有这一种可能。</small>';
+    } else {
+      var rangeTxt = poss.join('、');
+      var why = '';
+      if (imp.length){
+        if (imp.indexOf('O') >= 0 && poss.indexOf('O') < 0) why = 'O 型需要父母双方都提供 O 基因（i），这里做不到。';
+        else if (imp.indexOf('AB') >= 0 && poss.indexOf('AB') < 0) why = 'AB 型需要一方提供 A、另一方提供 B。';
+      }
+      v.innerHTML = '孩子可能的血型：<b>' + rangeTxt + '</b>（共 ' + poss.length + ' 种）' +
+        (imp.length ? '<small>不可能出现：' + imp.join('、') + ' 型。' + why + '</small>' :
+         '<small>这四种血型都有可能，但概率不同（见下表）。</small>');
+    }
+
+    // 组合表
+    var rows = '';
+    combos.forEach(function(c){
+      var ps = fmtProb(c.dist).map(function(s){
+        var p = s.split(' ');
+        return '<span class="prob" style="color:' + COLOR[p[0]] + '"><i style="background:' + COLOR[p[0]] + '"></i>' + p[0] + ' <small>' + p[1] + '</small></span>';
+      }).join('');
+      rows += '<tr><td class="n">' + c.fg + '</td><td class="n">' + c.mg + '</td><td>' + ps + '</td></tr>';
+    });
+    $('tbody').innerHTML = rows;
+
+    // Rh
+    var fr = state.fRh, mr = state.mRh;
+    var rb = $('rhBox');
+    if (fr === 'neg' && mr === 'neg'){
+      rb.innerHTML = '<b>孩子 Rh 血型：阴性（Rh−）</b><p>父母双方都是 Rh 阴性（dd × dd），孩子 100% 为 Rh 阴性。</p>';
+    } else if (fr === 'pos' && mr === 'pos'){
+      rb.innerHTML = '<b>孩子大概率是 Rh 阳性（Rh+）</b><p>父母均为 Rh 阳性：若任一方为 DD（纯合），孩子必为 Rh 阳性；若双方都恰为 Dd（杂合），孩子有 25% 概率为 Rh 阴性。中国人群中 Rh 阴性约占 1%，一般按阳性考虑即可。</p>';
+    } else {
+      rb.innerHTML = '<b>孩子 Rh 阳性或阴性都可能</b><p>一方阴性（dd）、一方阳性：若阳性一方为 DD（纯合），孩子 100% Rh 阳性；若为 Dd（杂合），孩子 Rh 阳性、阴性各 50%。<br>提醒：Rh 阴性母亲若怀上 Rh 阳性宝宝，有新生儿溶血风险，分娩及后续产检请提前告知医生。</p>';
+    }
+    // 结论卡片里的 Rh 速览（只在 Rh 变化时刷新，带一次高亮）
+    var rhKey = fr + '|' + mr;
+    if (rhKey !== rhQuickKey){
+      rhQuickKey = rhKey;
+      var rhShort = (fr === 'neg' && mr === 'neg') ? '孩子 Rh 血型：阴性（Rh−）'
+                  : (fr === 'pos' && mr === 'pos') ? '孩子大概率 Rh 阳性（Rh+）'
+                  : '孩子 Rh 阳性、阴性都可能';
+      $('rhQuick').innerHTML = '<span class="rh-tag">Rh</span><span class="rh-txt">' + rhShort + '</span><small>切换上方 Rh 阳性 / 阴性查看</small>';
+    }
+
+    // 高级：同步下拉默认值（仅首次 / 当选项不匹配时）
+    if (!$('fGeno').options.length) initAdv();
+    syncAdvFromState();
+  }
+
+  /* ---------- 精确到基因型 ---------- */
+  var advTouched = false;
+  function initAdv(){
+    var fg = $('fGeno'), mg = $('mGeno');
+    fg.insertAdjacentHTML('beforeend', '<option value="">请选择基因型…</option>');
+    mg.insertAdjacentHTML('beforeend', '<option value="">请选择基因型…</option>');
+    Object.keys(GENO).forEach(function(k){
+      fg.insertAdjacentHTML('beforeend', '<option value="' + k + '">' + GENO_LABEL[k] + '</option>');
+      mg.insertAdjacentHTML('beforeend', '<option value="' + k + '">' + GENO_LABEL[k] + '</option>');
+    });
+    fg.addEventListener('change', function(){ advTouched = true; renderAdv(); });
+    mg.addEventListener('change', function(){ advTouched = true; renderAdv(); });
+  }
+  // 上方血型改动时，清空高级区的选择，避免把“假设的基因型”误当结论
+  function syncAdvFromState(){
+    if (advTouched) return;
+    $('fGeno').value = '';
+    $('mGeno').value = '';
+    renderAdv();
+  }
+  function renderAdv(){
+    var fgEl = $('fGeno'), mgEl = $('mGeno');
+    if (!fgEl.options.length) return;
+    if (!fgEl.value || !mgEl.value){
+      $('advBars').innerHTML = '<div style="font-size:12.5px;color:var(--sub);padding-bottom:6px">选择父母的具体基因型后，会显示孩子的血型概率分布。</div>';
+      return;
+    }
+    var d = distOf(fgEl.value, mgEl.value);
+    var bars = '', text = '';
+    TYPES.forEach(function(t){
+      if (!d[t]) return;
+      bars += '<div class="brow">' +
+        '<div class="bh"><span>' + t + ' 型</span><span>' + d[t] + '%</span></div>' +
+        '<div class="bar"><i style="width:' + d[t] + '%;background:' + COLOR[t] + '"></i></div>' +
+      '</div>';
+      text += (text ? '、' : '') + t + ' ' + d[t] + '%';
+    });
+    $('advBars').innerHTML = '<div style="font-size:12.5px;color:var(--sub);margin-bottom:4px">' +
+      fgEl.value + ' × ' + mgEl.value + ' → 孩子：' + text + '</div>' + bars;
+  }
+
+  /* ---------- 初始 ---------- */
+  bindAbo('pFather', 'f');
+  bindAbo('pMother', 'm');
+  bindRh('fRhSeg', 'fRh');
+  bindRh('mRhSeg', 'mRh');
+  initAdv();
+  render();
+})();
+</script>
+</body>
+</html>

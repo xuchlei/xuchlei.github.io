@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP 状态码查询 · 1xx–5xx 速查</title>
+<style>
+  :root{
+    --bg:#f4f6fa;
+    --card:#fff;
+    --ink:#1a2030;
+    --sub:#6b7488;
+    --line:#e2e7f0;
+    --brand:#3a62d6;
+    --brand2:#6f8df0;
+    --soft:#e9eefc;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:32px 18px 70px;min-height:100vh;color:var(--ink);
+    font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:
+      radial-gradient(820px 460px at -5% -10%, rgba(111,141,240,.18), transparent 60%),
+      radial-gradient(700px 440px at 105% 0%, rgba(58,98,214,.10), transparent 55%),
+      var(--bg);
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+  header{margin-bottom:18px}
+  .kicker{font-size:12px;letter-spacing:2px;color:var(--brand);display:flex;align-items:center;gap:8px}
+  .kicker i{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px var(--soft)}
+  h1{font-size:25px;margin:8px 0 4px;font-weight:650;letter-spacing:.3px}
+  header p{margin:0;color:var(--sub);font-size:13px}
+
+  .search{position:relative;margin-top:18px}
+  .search input{
+    width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;
+    padding:12px 14px 12px 42px;font:inherit;font-size:14.5px;color:var(--ink);outline:0;transition:.15s;
+  }
+  .search input::placeholder{color:#a6afc2}
+  .search input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(58,98,214,.12)}
+  .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:#98a2b8;fill:none;stroke-width:2;stroke-linecap:round}
+  .search kbd{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:11px/1 Consolas,Menlo,monospace;color:#98a2b8;border:1px solid var(--line);border-radius:5px;padding:3px 7px;background:#fafbfe}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+  .chip{
+    border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:999px;padding:6px 13px;
+    font:inherit;font-size:12.5px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  }
+  .chip:hover{border-color:#c6d2ee;color:var(--ink)}
+  .chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .chip b{font-weight:600;font-size:11.5px;opacity:.75;font-variant-numeric:tabular-nums}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip.on b{opacity:.8}
+
+  .stat{font-size:12.5px;color:var(--sub);margin:6px 2px 12px}
+  .stat b{color:var(--ink);font-weight:600}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .item{
+    text-align:left;background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px 15px 12px;
+    cursor:pointer;font:inherit;color:var(--ink);transition:.16s;position:relative;display:flex;flex-direction:column;gap:5px;
+    box-shadow:0 1px 2px rgba(26,32,48,.03);
+  }
+  .item:hover{border-color:#c9d5f1;transform:translateY(-2px);box-shadow:0 10px 22px -14px rgba(58,98,214,.4)}
+  .item:active{transform:translateY(0)}
+  .item .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .item .code{font:700 26px/1.1 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;letter-spacing:-.5px;color:var(--c)}
+  .item .cls{font-size:10.5px;font-weight:600;color:var(--c);background:var(--c-bg);border-radius:5px;padding:1px 6px}
+  .item .en{font-size:12.5px;color:var(--sub);font-weight:500}
+  .item .zh{font-size:14.5px;font-weight:650}
+  .item .desc{font-size:12.8px;color:#43506a;line-height:1.6}
+  .item .tip{font-size:12px;color:var(--sub);line-height:1.55;border-top:1px dashed var(--line);padding-top:6px;margin-top:1px}
+  .item .tip::before{content:"常见场景 · ";color:#9aa4b8}
+  .item mark{background:#ffe9a8;color:inherit;border-radius:3px;padding:0 1px}
+
+  .empty{grid-column:1/-1;text-align:center;color:var(--sub);font-size:13.5px;padding:46px 0;background:#fff;border:1px dashed var(--line);border-radius:13px}
+
+  footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:#98a2b8;font-size:11.8px;line-height:1.8;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer code{font:11px Consolas,Menlo,monospace;background:#e9edf5;border-radius:4px;padding:1px 5px;color:#74809a}
+
+  .toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,18px);opacity:0;pointer-events:none;background:#1a2030;color:#fff;font-size:13px;padding:9px 18px;border-radius:999px;transition:.2s;z-index:9}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media(max-width:560px){
+    body{padding:26px 14px 56px}
+    h1{font-size:22px}
+    .search kbd{display:none}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker"><i></i>HTTP STATUS CODES</div>
+    <h1>HTTP 状态码查询</h1>
+    <p>收录 RFC 9110 标准状态码与常见扩展（Nginx / Cloudflare / Laravel），附中文说明与常见成因。离线可用，点卡片即可复制。</p>
+  </header>
+
+  <div class="search">
+    <svg viewbox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+    <input id="q" placeholder="输入状态码或关键词，如 404、502、超时、重定向、跨域" autocomplete="off" spellcheck="false">
+    <kbd>/</kbd>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div class="stat" id="stat"></div>
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    <span>状态码第一位表示类别：1xx 信息 · 2xx 成功 · 3xx 重定向 · 4xx 客户端错误 · 5xx 服务端错误</span>
+    <span>共 <b id="total"></b> 条 · 数据参考 RFC 9110 / RFC 9111 及厂商文档</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* code, English, 中文, 说明, 常见场景 */
+  var DATA = [
+    // ===== 1xx =====
+    {c:100, en:'Continue', zh:'继续', desc:'请求头已收到，客户端应继续发送请求体。', tip:'上传大文件或带 Expect: 100-continue 的请求。'},
+    {c:101, en:'Switching Protocols', zh:'切换协议', desc:'服务器同意按客户端请求升级协议。', tip:'WebSocket 握手、h2c 升级时会返回。'},
+    {c:102, en:'Processing', zh:'处理中', desc:'WebDAV 临时响应，表示已收到请求并正在处理。', tip:'较早期 WebDAV 场景，现已少见。'},
+    {c:103, en:'Early Hints', zh:'早期提示', desc:'在最终响应前先返回资源链接，供浏览器预加载。', tip:'配合 Link 头做 preload/preconnect 优化。'},
+
+    // ===== 2xx =====
+    {c:200, en:'OK', zh:'成功', desc:'请求成功，响应内容在响应体中返回。', tip:'最常见的成功响应，GET/POST 均适用。'},
+    {c:201, en:'Created', zh:'已创建', desc:'请求成功并新建了资源，Location 头常指向新资源地址。', tip:'POST 新增数据、RESTful API 创建资源。'},
+    {c:202, en:'Accepted', zh:'已接受', desc:'请求已接受但尚未处理完，结果可能异步返回。', tip:'异步任务、批量导入、消息队列排队。'},
+    {c:203, en:'Non-Authoritative Information', zh:'非授权信息', desc:'请求成功，但返回的元信息来自缓存或第三方而非源站。', tip:'经过代理缓存时偶见。'},
+    {c:204, en:'No Content', zh:'无内容', desc:'请求成功，但没有响应体需要返回。', tip:'DELETE/PUT 成功，或轮询接口没有新数据。'},
+    {c:205, en:'Reset Content', zh:'重置内容', desc:'请求成功，客户端应重置文档视图或表单。', tip:'表单提交后清空输入，现在较少用。'},
+    {c:206, en:'Partial Content', zh:'部分内容', desc:'只返回了资源的一部分，配合 Range 请求头使用。', tip:'断点续传、视频拖动进度分段加载。'},
+    {c:207, en:'Multi-Status', zh:'多状态', desc:'WebDAV 响应，响应体里包含多个子请求各自的状态。', tip:'批量操作，每个子项结果不同时。'},
+    {c:208, en:'Already Reported', zh:'已报告', desc:'WebDAV，同一集合成员已在 207 响应的前面部分报告过。', tip:'配合 207 多状态响应使用。'},
+    {c:226, en:'IM Used', zh:'IM 已使用', desc:'服务器已完成对资源的增量编码（delta encoding）。', tip:'极少见，HTTP 增量编码扩展。'},
+
+    // ===== 3xx =====
+    {c:300, en:'Multiple Choices', zh:'多种选择', desc:'请求的资源有多个可选版本，需客户端选择。', tip:'多格式、多语言内容，少见。'},
+    {c:301, en:'Moved Permanently', zh:'永久移动', desc:'资源已永久迁移到新 URL，后续请求都应使用新地址。', tip:'换域名、http 跳 https 主站、旧链接改版；会传递权重。'},
+    {c:302, en:'Found', zh:'临时移动', desc:'资源临时跳转到新 URL，原来的地址以后仍然有效。', tip:'登录后跳转、活动页临时跳转；POST 常会被改成 GET。'},
+    {c:303, en:'See Other', zh:'查看其他位置', desc:'引导客户端用 GET 方法访问另一个 URL 获取结果。', tip:'POST 提交后重定向到结果页（PRG 模式）。'},
+    {c:304, en:'Not Modified', zh:'未修改', desc:'资源自上次请求后没有变化，可直接使用本地缓存。', tip:'协商缓存命中（If-Modified-Since / If-None-Match），没有响应体。'},
+    {c:305, en:'Use Proxy', zh:'使用代理（已废弃）', desc:'必须通过指定代理访问资源。', tip:'已废弃，不要使用。'},
+    {c:306, en:'(Unused)', zh:'未使用（保留）', desc:'保留状态码，历史上被定义过但没有实际使用。', tip:'无实际场景。'},
+    {c:307, en:'Temporary Redirect', zh:'临时重定向', desc:'与 302 相同，但要求保持原请求方法和请求体不变。', tip:'临时跳转且需要维持 POST；比 302 更严谨。'},
+    {c:308, en:'Permanent Redirect', zh:'永久重定向', desc:'与 301 相同，但要求保持原请求方法和请求体不变。', tip:'永久迁移且不能丢掉 POST 的场景。'},
+
+    // ===== 4xx =====
+    {c:400, en:'Bad Request', zh:'错误请求', desc:'请求格式或参数有误，服务器无法理解。', tip:'参数缺失、JSON 格式错误、编码不对、请求头不合法。'},
+    {c:401, en:'Unauthorized', zh:'未认证', desc:'需要身份认证，或提供的凭证无效。', tip:'没带 token、token 过期；响应常带 WWW-Authenticate 头。'},
+    {c:402, en:'Payment Required', zh:'需要付款', desc:'保留状态码，用于付费或计费场景。', tip:'部分平台用作余额不足、需要开通会员。'},
+    {c:403, en:'Forbidden', zh:'禁止访问', desc:'服务器理解了请求，但拒绝执行。', tip:'已登录但无权限、IP 被封、目录禁止访问、防盗链。'},
+    {c:404, en:'Not Found', zh:'未找到', desc:'服务器找不到请求的资源。', tip:'URL 拼错、接口路径变更、资源被删除。'},
+    {c:405, en:'Method Not Allowed', zh:'方法不允许', desc:'目标 URL 存在，但不支持该 HTTP 方法。', tip:'对只支持 GET 的接口发了 POST；可看 Allow 响应头。'},
+    {c:406, en:'Not Acceptable', zh:'不可接受', desc:'无法满足请求 Accept 头里要求的响应格式。', tip:'客户端只接受 JSON，但接口只返回 XML/HTML。'},
+    {c:407, en:'Proxy Authentication Required', zh:'需要代理认证', desc:'必须先通过代理服务器的身份认证。', tip:'公司代理、抓包工具的代理配置问题。'},
+    {c:408, en:'Request Timeout', zh:'请求超时', desc:'客户端发送请求太慢，服务器等待超时。', tip:'网络慢、请求体过大、服务器超时设置太短。'},
+    {c:409, en:'Conflict', zh:'冲突', desc:'请求与资源当前状态发生冲突。', tip:'并发修改、重复创建、版本号冲突。'},
+    {c:410, en:'Gone', zh:'已删除', desc:'资源已被永久删除，且不会再恢复。', tip:'下架内容、注销账号接口；与 404 的区别是永久性。'},
+    {c:411, en:'Length Required', zh:'需要长度', desc:'请求必须携带 Content-Length 头。', tip:'服务器不接受没有长度声明的 POST。'},
+    {c:412, en:'Precondition Failed', zh:'先决条件失败', desc:'请求头里的条件（如 If-Match）不满足。', tip:'乐观锁版本校验失败。'},
+    {c:413, en:'Content Too Large', zh:'内容过大', desc:'请求体大小超过了服务器允许的上限。', tip:'上传文件太大；检查 Nginx client_max_body_size 等配置。'},
+    {c:414, en:'URI Too Long', zh:'URI 过长', desc:'请求的 URL 长度超过了服务器限制。', tip:'GET 参数太多、URL 编码后膨胀。'},
+    {c:415, en:'Unsupported Media Type', zh:'不支持的媒体类型', desc:'请求体的格式服务器不支持。', tip:'Content-Type 写错，例如发 JSON 却写 text/plain。'},
+    {c:416, en:'Range Not Satisfiable', zh:'范围无法满足', desc:'Range 请求的范围超出了资源大小。', tip:'断点续传的 Range 越界。'},
+    {c:417, en:'Expectation Failed', zh:'预期失败', desc:'无法满足 Expect 请求头里的要求。', tip:'老服务器不支持 Expect: 100-continue。'},
+    {c:418, en:'I\'m a teapot', zh:'我是茶壶', desc:'源自愚人节 RFC 的玩笑状态码，常被用来表达“拒绝”。', tip:'部分网站用来调侃或拒绝异常请求。'},
+    {c:421, en:'Misdirected Request', zh:'请求被误导', desc:'请求被发到了无法产生响应的服务器或连接上。', tip:'HTTP/2 连接复用、SNI 与 Host 不匹配、CDN 回源异常。'},
+    {c:422, en:'Unprocessable Content', zh:'无法处理的内容', desc:'请求格式正确，但语义或字段校验失败。', tip:'表单字段校验不通过、参数不合法（Laravel / FastAPI 常用）。'},
+    {c:423, en:'Locked', zh:'已锁定', desc:'目标资源被锁定。', tip:'WebDAV 文件锁，或接口的并发防重锁。'},
+    {c:424, en:'Failed Dependency', zh:'依赖失败', desc:'本请求因为依赖的前一个请求失败而失败。', tip:'WebDAV 批量请求中前一操作失败。'},
+    {c:425, en:'Too Early', zh:'过早', desc:'服务器不愿处理可能被重放的请求，防止重放攻击。', tip:'TLS 1.3 0-RTT 场景，较少见。'},
+    {c:426, en:'Upgrade Required', zh:'需要升级', desc:'客户端应升级到其他协议后再请求。', tip:'强制升级 HTTPS 或 HTTP/2；可看 Upgrade 响应头。'},
+    {c:428, en:'Precondition Required', zh:'需要先决条件', desc:'要求请求必须携带条件请求头，防止更新丢失。', tip:'乐观锁 API，要求带 If-Match。'},
+    {c:429, en:'Too Many Requests', zh:'请求过多', desc:'请求频率过高，被服务器限流。', tip:'触发频率限制、短信/登录接口限流；看 Retry-After 头。'},
+    {c:431, en:'Request Header Fields Too Large', zh:'请求头字段过大', desc:'请求头总大小或某个头字段太大。', tip:'Cookie 太多、token 过大，超出 Nginx large_client_header_buffers。'},
+    {c:451, en:'Unavailable For Legal Reasons', zh:'因法律原因不可用', desc:'因法律或合规要求无法提供该资源。', tip:'版权屏蔽、地区合规下架。'},
+
+    // ===== 5xx =====
+    {c:500, en:'Internal Server Error', zh:'服务器内部错误', desc:'服务器处理请求时发生了未预期的错误。', tip:'后端代码异常、数据库连不上、权限问题；去看服务端报错日志。'},
+    {c:501, en:'Not Implemented', zh:'未实现', desc:'服务器不支持该请求方法或所需功能。', tip:'接口方法没写、服务器不支持，少见。'},
+    {c:502, en:'Bad Gateway', zh:'网关错误', desc:'作为网关或代理的服务器，从上游服务器收到了无效响应。', tip:'后端服务挂了或超时、PHP-FPM 未启动、Nginx 反代上游拒绝连接。'},
+    {c:503, en:'Service Unavailable', zh:'服务不可用', desc:'服务器暂时无法处理请求，通常是过载或维护。', tip:'流量高峰、发布维护、依赖服务故障；看 Retry-After 头。'},
+    {c:504, en:'Gateway Timeout', zh:'网关超时', desc:'网关或代理服务器等待上游响应超时。', tip:'后端处理太慢、数据库慢查询、超时阈值太短。'},
+    {c:505, en:'HTTP Version Not Supported', zh:'HTTP 版本不支持', desc:'服务器不支持请求使用的 HTTP 协议版本。', tip:'协议不匹配，老网关/代理常见，少见。'},
+    {c:506, en:'Variant Also Negotiates', zh:'变体也会协商', desc:'内容协商配置存在错误，产生了循环。', tip:'服务器内容协商配置问题，极罕见。'},
+    {c:507, en:'Insufficient Storage', zh:'存储空间不足', desc:'WebDAV 服务器存储空间不足。', tip:'磁盘满、配额超限。'},
+    {c:508, en:'Loop Detected', zh:'检测到循环', desc:'WebDAV 处理请求时检测到无限循环。', tip:'目录循环引用，极罕见。'},
+    {c:510, en:'Not Extended', zh:'未扩展', desc:'需要对请求做进一步协议扩展才能处理。', tip:'极少见。'},
+    {c:511, en:'Network Authentication Required', zh:'需要网络认证', desc:'需要先完成网络层身份认证才能上网。', tip:'酒店、机场、校园网的 WiFi 认证门户拦截。'}
+  ];
+
+  // 常见非标准扩展（厂商自定义）
+  var EXT = [
+    {c:419, en:'Page Expired', zh:'页面已过期', desc:'Laravel 框架的 CSRF Token 失效。', tip:'页面停留太久或换了浏览器标签，刷新重试即可。'},
+    {c:444, en:'Connection Closed Without Response', zh:'关闭连接且无响应', desc:'Nginx 直接断开连接，不返回任何内容。', tip:'常用于丢弃恶意扫描、防盗链；curl 表现为空响应。'},
+    {c:499, en:'Client Closed Request', zh:'客户端关闭请求', desc:'客户端在服务器返回响应前主动断开了连接。', tip:'用户取消、前端超时时间设太短；Nginx 日志里很常见。'},
+    {c:520, en:'Unknown Error', zh:'未知错误（Cloudflare）', desc:'Cloudflare 无法从源站获取有效响应。', tip:'源站异常、防火墙拦截了 CF 节点。'},
+    {c:521, en:'Web Server Is Down', zh:'源站拒绝连接（Cloudflare）', desc:'Cloudflare 连接源站时被拒绝。', tip:'源站没启动或端口没有监听。'},
+    {c:522, en:'Connection Timed Out', zh:'连接超时（Cloudflare）', desc:'Cloudflare 与源站建立 TCP 连接超时。', tip:'源站防火墙拦截 CF 回源 IP。'},
+    {c:523, en:'Origin Is Unreachable', zh:'源站不可达（Cloudflare）', desc:'Cloudflare 无法路由到源站。', tip:'DNS 解析错误、路由不通。'},
+    {c:524, en:'A Timeout Occurred', zh:'响应超时（Cloudflare）', desc:'Cloudflare 已连上源站，但等待响应超时。', tip:'源站处理时间太长（CF 默认约 100 秒）。'},
+    {c:525, en:'SSL Handshake Failed', zh:'SSL 握手失败（Cloudflare）', desc:'Cloudflare 与源站进行 SSL/TLS 握手失败。', tip:'源站 SSL 配置、协议或加密套件不兼容。'},
+    {c:526, en:'Invalid SSL Certificate', zh:'SSL 证书无效（Cloudflare）', desc:'源站证书无法通过验证。', tip:'证书过期、自签名或证书链不完整。'}
+  ];
+
+  var COLORS = {
+    '1':{c:'#4c74c9', bg:'#e8effb'},
+    '2':{c:'#1b9a68', bg:'#e2f6ee'},
+    '3':{c:'#c98a16', bg:'#fbf1dc'},
+    '4':{c:'#d4553f', bg:'#fce8e3'},
+    '5':{c:'#7c4fd0', bg:'#efe8fb'},
+    'x':{c:'#5f6b80', bg:'#eceff4'}
+  };
+  var CATS = [
+    {key:'all', label:'全部'},
+    {key:'1', label:'1xx 信息'},
+    {key:'2', label:'2xx 成功'},
+    {key:'3', label:'3xx 重定向'},
+    {key:'4', label:'4xx 客户端错误'},
+    {key:'5', label:'5xx 服务端错误'},
+    {key:'x', label:'扩展 / 非标准'}
+  ];
+
+  function clsOf(item){ return item.ext ? 'x' : String(item.c).charAt(0); }
+
+  // 合并数据
+  var ALL = DATA.map(function(d){ d.ext = false; return d; }).concat(EXT.map(function(d){ d.ext = true; return d; }));
+  // 按状态码排序
+  ALL.sort(function(a,b){ return a.c - b.c; });
+
+  var state = { cat:'all', q:'' };
+
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function highlight(text, kw){
+    var t = esc(text);
+    if (!kw) return t;
+    var k = kw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    try{ return t.replace(new RegExp('(' + k + ')','ig'), '<mark>$1</mark>'); }
+    catch(e){ return t; }
+  }
+
+  function buildChips(){
+    var html = '';
+    CATS.forEach(function(cat){
+      var n = cat.key === 'all' ? ALL.length : ALL.filter(function(d){ return clsOf(d) === cat.key; }).length;
+      var dot = cat.key === 'all' ? '' : (cat.key === 'x' ? '<i style="background:' + COLORS.x.c + '"></i>' : '<i style="background:' + COLORS[cat.key].c + '"></i>');
+      html += '<button class="chip' + (state.cat === cat.key ? ' on' : '') + '" data-cat="' + cat.key + '">' + dot + cat.label + ' <b>' + n + '</b></button>';
+    });
+    $('chips').innerHTML = html;
+  }
+
+  function filtered(){
+    var kw = state.q.trim().toLowerCase();
+    return ALL.filter(function(d){
+      if (state.cat !== 'all' && clsOf(d) !== state.cat) return false;
+      if (!kw) return true;
+      return (String(d.c) + ' ' + d.en + ' ' + d.zh + ' ' + d.desc + ' ' + d.tip).toLowerCase().indexOf(kw) >= 0;
+    });
+  }
+
+  function render(){
+    var list = filtered();
+    var kw = state.q.trim();
+    var html = '';
+    list.forEach(function(d){
+      var k = clsOf(d), col = COLORS[k];
+      html += '<button class="item" data-code="' + d.c + '" style="--c:' + col.c + ';--c-bg:' + col.bg + '" title="点击复制">' +
+        '<div class="head">' +
+          '<span class="code">' + d.c + '</span>' +
+          '<span class="cls">' + (k === 'x' ? '扩展' : k + 'xx') + '</span>' +
+          '<span class="en">' + highlight(d.en, kw) + '</span>' +
+        '</div>' +
+        '<div class="zh">' + highlight(d.zh, kw) + '</div>' +
+        '<div class="desc">' + highlight(d.desc, kw) + '</div>' +
+        '<div class="tip">' + highlight(d.tip, kw) + '</div>' +
+      '</button>';
+    });
+    if (!list.length){
+      html = '<div class="empty">没有找到匹配的状态码，换个关键词试试（例如 404、502、超时、限流）</div>';
+    }
+    $('grid').innerHTML = html;
+
+    var st = $('stat');
+    if (state.cat === 'all' && !kw){
+      st.innerHTML = '共 <b>' + ALL.length + '</b> 条，点击任意卡片复制「状态码 + 英文 + 中文」';
+    } else {
+      st.innerHTML = '筛选出 <b>' + list.length + '</b> / ' + ALL.length + ' 条';
+    }
+    $('total').textContent = ALL.length;
+  }
+
+  var toastTimer;
+  function toast(t){
+    var el = $('toast'); el.textContent = t; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 1500);
+  }
+
+  /* 事件 */
+  $('q').addEventListener('input', function(){ state.q = this.value; render(); });
+
+  $('chips').addEventListener('click', function(e){
+    var b = e.target.closest('.chip');
+    if (!b) return;
+    state.cat = b.dataset.cat;
+    buildChips();   // 只重建 chip 的选中态（注意重建后内部按钮仍由容器委托处理）
+    render();
+  });
+
+  $('grid').addEventListener('click', function(e){
+    var card = e.target.closest('.item');
+    if (!card) return;
+    var code = card.dataset.code;
+    var item = ALL.filter(function(d){ return String(d.c) === code; })[0];
+    if (!item) return;
+    var text = item.c + ' ' + item.en + ' ' + item.zh;
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast('已复制：' + text); }, function(){ fallbackCopy(text); });
+    } else { fallbackCopy(text); }
+  });
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('已复制：' + text); }
+    catch(err){ toast('复制失败，请手动选择'); }
+    document.body.removeChild(ta);
+  }
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === '/' && document.activeElement !== $('q')){
+      e.preventDefault(); $('q').focus(); $('q').select();
+    } else if (e.key === 'Escape'){
+      if ($('q').value){ $('q').value = ''; state.q = ''; render(); }
+      $('q').blur();
+    }
+  });
+
+  buildChips();
+  render();
+})();
+</script>
+</body>
+</html>

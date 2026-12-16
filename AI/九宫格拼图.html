@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>九宫格拼图</title>
+<style>
+  :root{
+    --bg1:#eef2ff; --bg2:#f8fafc;
+    --ink:#1f2937; --muted:#6b7280;
+    --line:#e5e7eb;
+    --accent:#4f6ef7; --accent2:#7c5cf5;
+    --tile1:#ffffff; --tile2:#f1f4ff;
+    --gap:8px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; padding:24px 16px 40px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:radial-gradient(1200px 600px at 10% -10%, #dfe7ff 0%, transparent 60%),
+               radial-gradient(900px 500px at 110% 10%, #f3e8ff 0%, transparent 55%),
+               linear-gradient(180deg,var(--bg1),var(--bg2));
+    display:flex; justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{width:100%; max-width:460px}
+  header{text-align:center; margin-bottom:18px}
+  h1{
+    margin:0 0 6px; font-size:26px; letter-spacing:.5px;
+    background:linear-gradient(120deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  header p{margin:0; font-size:13px; color:var(--muted); line-height:1.6}
+
+  .stats{
+    display:grid; grid-template-columns:repeat(3,1fr);
+    gap:8px; margin:16px 0 14px;
+  }
+  .stats div{
+    background:rgba(255,255,255,.75);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 2px 10px rgba(31,41,55,.06);
+    border-radius:12px; padding:9px 6px; text-align:center;
+    backdrop-filter:blur(6px);
+  }
+  .stats span{display:block; font-size:19px; font-weight:600; font-variant-numeric:tabular-nums}
+  .stats em{display:block; font-style:normal; font-size:11px; color:var(--muted); margin-top:2px}
+
+  .board{
+    position:relative;
+    width:100%; aspect-ratio:1/1;
+    background:linear-gradient(145deg,#e8ecf9,#dfe5f7);
+    border-radius:18px; padding:var(--gap);
+    box-shadow:inset 0 2px 8px rgba(31,41,55,.08), 0 10px 30px rgba(79,110,247,.12);
+    touch-action:manipulation;
+  }
+  .tile{
+    position:absolute;
+    width:calc((100% - var(--gap) * 2) / 3);
+    height:calc((100% - var(--gap) * 2) / 3);
+    left:var(--gap); top:var(--gap);
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(22px,7vw,34px); font-weight:600;
+    color:#31406b;
+    background:linear-gradient(160deg,var(--tile1),var(--tile2));
+    border-radius:12px;
+    box-shadow:0 2px 4px rgba(31,41,55,.08), inset 0 -2px 0 rgba(31,41,55,.05);
+    cursor:pointer; user-select:none;
+    transition:transform .18s cubic-bezier(.3,.8,.4,1), box-shadow .18s, background .3s;
+    will-change:transform;
+  }
+  .tile::after{
+    content:''; position:absolute; inset:0; border-radius:12px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);
+    pointer-events:none;
+  }
+  .tile:hover{box-shadow:0 6px 14px rgba(79,110,247,.22)}
+  .tile.hl{
+    background:linear-gradient(160deg,#dbe4ff,#c7d4ff);
+    box-shadow:0 0 0 2px var(--accent), 0 6px 16px rgba(79,110,247,.3);
+  }
+  .tile.done{color:#0f766e; background:linear-gradient(160deg,#ecfdf5,#d7f5ec)}
+  .board.locked .tile{cursor:default}
+  .board.win .tile{animation:pop .5s ease}
+  @keyframes pop{0%{transform:var(--pos) scale(1)}45%{transform:var(--pos) scale(1.08)}100%{transform:var(--pos) scale(1)}}
+
+  .msg{
+    min-height:22px; text-align:center; font-size:13px; color:var(--muted);
+    margin:12px 0 4px; transition:color .2s;
+  }
+  .msg.ok{color:#0f766e; font-weight:600}
+  .msg.warn{color:#b45309}
+
+  .btns{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px}
+  button{
+    appearance:none; border:1px solid var(--line); background:#fff;
+    color:#374151; font-size:14px; font-weight:500;
+    padding:12px 10px; border-radius:12px; cursor:pointer;
+    transition:transform .12s, box-shadow .18s, background .18s, border-color .18s;
+    font-family:inherit;
+  }
+  button:hover{border-color:#c7d2fe; box-shadow:0 4px 12px rgba(79,110,247,.12)}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.5; cursor:not-allowed; box-shadow:none; transform:none}
+  button.primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff; border-color:transparent;
+    box-shadow:0 6px 18px rgba(79,110,247,.28);
+  }
+  button.primary:hover{box-shadow:0 8px 22px rgba(79,110,247,.36)}
+  button.ghost{background:rgba(255,255,255,.7)}
+
+  .tip{
+    margin:16px 2px 0; font-size:12px; line-height:1.75; color:#9ca3af; text-align:center;
+  }
+  .tip b{color:#6b7280; font-weight:600}
+  @media (max-width:380px){
+    body{padding:16px 12px 28px}
+    h1{font-size:22px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>九宫格拼图</h1>
+    <p>点相邻的格子，或直接按方向键移动；点「自动求解」看它一步步走完。</p>
+  </header>
+
+  <div class="stats">
+    <div><span id="moves">0</span><em>步数</em></div>
+    <div><span id="time">00:00</span><em>用时</em></div>
+    <div><span id="left">—</span><em>最优剩余</em></div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="msg" id="msg">先点「打乱」开始</div>
+
+  <div class="btns">
+    <button id="shuffle" class="primary">打乱</button>
+    <button id="solve">自动求解</button>
+    <button id="hint" class="ghost">提示一步</button>
+    <button id="reset" class="ghost">重置</button>
+  </div>
+
+  <p class="tip">
+    每步都保证可解：打乱用随机合法移动生成，不会出现死局。<br>
+    键盘 <b>↑ ↓ ← →</b> 也能操作，<b>R</b> 重开，<b>空格</b> 自动求解。
+  </p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var N = 3;
+  var SIZE = N * N;
+  var SOLVED = [1,2,3,4,5,6,7,8,0];
+  var GOAL_KEY = SOLVED.join('');
+
+  var boardEl = document.getElementById('board');
+  var msgEl   = document.getElementById('msg');
+  var movesEl = document.getElementById('moves');
+  var timeEl  = document.getElementById('time');
+  var leftEl  = document.getElementById('left');
+  var btnShuffle = document.getElementById('shuffle');
+  var btnSolve   = document.getElementById('solve');
+  var btnHint    = document.getElementById('hint');
+  var btnReset   = document.getElementById('reset');
+
+  var state = SOLVED.slice();
+  var moves = 0;
+  var startAt = 0;
+  var timerId = null;
+  var playing = false;
+  var busy = false;
+  var hintPos = -1;
+  var solCache = new Map();   // key -> array of positions
+  var tiles = {};             // value -> element
+
+  var NEIGH = [
+    [1,3],[0,2,4],[1,5],
+    [0,4,6],[1,3,5,7],[2,4,8],
+    [3,7],[4,6,8],[5,7]
+  ];
+
+  /* ---------- 建立格子 ---------- */
+  function buildTiles(){
+    boardEl.innerHTML = '';
+    tiles = {};
+    for (var v = 1; v < SIZE; v++){
+      var el = document.createElement('div');
+      el.className = 'tile';
+      el.textContent = v;
+      el.dataset.v = v;
+      (function(val){
+        el.addEventListener('click', function(){ onTileClick(val); });
+      })(v);
+      boardEl.appendChild(el);
+      tiles[v] = el;
+    }
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render(){
+    for (var v = 1; v < SIZE; v++){
+      var idx = state.indexOf(v);
+      var r = Math.floor(idx / N), c = idx % N;
+      var el = tiles[v];
+      var pos = 'translate(calc(' + c + ' * (100% + var(--gap))), calc(' + r + ' * (100% + var(--gap))))';
+      el.style.setProperty('--pos', pos);
+      el.style.transform = pos;
+      el.classList.toggle('hl', idx === hintPos);
+    }
+    movesEl.textContent = moves;
+  }
+
+  /* ---------- 工具 ---------- */
+  function keyOf(a){ return a.join(''); }
+  function isAdjacent(i, j){ return NEIGH[i].indexOf(j) > -1; }
+  function solved(){ return keyOf(state) === GOAL_KEY; }
+
+  function fmtTime(ms){
+    var s = Math.floor(ms / 1000);
+    var m = Math.floor(s / 60);
+    s = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function startTimer(){
+    if (timerId) return;
+    startAt = Date.now();
+    timerId = setInterval(function(){
+      timeEl.textContent = fmtTime(Date.now() - startAt);
+    }, 500);
+  }
+  function stopTimer(){
+    if (timerId){ clearInterval(timerId); timerId = null; }
+  }
+  function resetTimer(){
+    stopTimer();
+    timeEl.textContent = '00:00';
+  }
+
+  function say(text, cls){
+    msgEl.textContent = text;
+    msgEl.className = 'msg' + (cls ? ' ' + cls : '');
+  }
+
+  /* ---------- 移动 ---------- */
+  function move(pos, countIt){
+    var z = state.indexOf(0);
+    if (!isAdjacent(pos, z)) return false;
+    state[z] = state[pos];
+    state[pos] = 0;
+    if (countIt !== false){
+      moves++;
+      startTimer();
+    }
+    hintPos = -1;
+    render();
+    if (solved()) win();
+    return true;
+  }
+
+  function onTileClick(v){
+    if (playing || busy) return;
+    var pos = state.indexOf(v);
+    if (!move(pos)) {
+      say('只能移动空格旁边的格子', 'warn');
+      setTimeout(function(){ if (!playing) say(''); }, 1200);
+    }
+  }
+
+  function win(){
+    stopTimer();
+    boardEl.classList.add('win');
+    setTimeout(function(){ boardEl.classList.remove('win'); }, 600);
+    say('拼好了！用了 ' + moves + ' 步，' + fmtTime(startAt ? Date.now() - startAt : 0), 'ok');
+    leftEl.textContent = '0';
+    for (var v = 1; v < SIZE; v++) tiles[v].classList.add('done');
+  }
+
+  /* ---------- 打乱 ---------- */
+  function shuffle(){
+    if (playing) return;
+    for (var v = 1; v < SIZE; v++) tiles[v].classList.remove('done');
+    state = SOLVED.slice();
+    moves = 0;
+    hintPos = -1;
+    var last = -1;
+    for (var i = 0; i < 80; i++){
+      var z = state.indexOf(0);
+      var opts = NEIGH[z].filter(function(p){ return p !== last; });
+      var pick = opts[Math.floor(Math.random() * opts.length)];
+      last = z;
+      state[z] = state[pick];
+      state[pick] = 0;
+    }
+    if (solved()) return shuffle();
+    resetTimer();
+    render();
+    leftEl.textContent = '—';
+    say('打乱完成，开始拼吧');
+  }
+
+  function reset(){
+    if (playing) return;
+    for (var v = 1; v < SIZE; v++) tiles[v].classList.remove('done');
+    state = SOLVED.slice();
+    moves = 0;
+    hintPos = -1;
+    resetTimer();
+    render();
+    leftEl.textContent = '0';
+    say('已还原到初始状态');
+  }
+
+  /* ---------- 求解：BFS 最短路径 ---------- */
+  function solve(start){
+    var k0 = keyOf(start);
+    if (solCache.has(k0)) return solCache.get(k0);
+    if (k0 === GOAL_KEY) return [];
+
+    var prev = new Map();
+    prev.set(k0, null);
+    var frontier = [start.slice()];
+    var found = false;
+
+    while (frontier.length && !found){
+      var next = [];
+      for (var i = 0; i < frontier.length; i++){
+        var s = frontier[i];
+        var sk = keyOf(s);
+        var z = s.indexOf(0);
+        var nb = NEIGH[z];
+        for (var j = 0; j < nb.length; j++){
+          var p = nb[j];
+          var t = s.slice();
+          t[z] = t[p];
+          t[p] = 0;
+          var tk = keyOf(t);
+          if (prev.has(tk)) continue;
+          prev.set(tk, [sk, p]);
+          if (tk === GOAL_KEY){ found = true; break; }
+          next.push(t);
+        }
+        if (found) break;
+      }
+      frontier = next;
+    }
+
+    if (!found) return null;
+
+    // 回溯
+    var path = [];
+    var cur = GOAL_KEY;
+    while (cur !== k0){
+      var rec = prev.get(cur);
+      if (!rec) return null;
+      path.push(rec[1]);
+      cur = rec[0];
+    }
+    path.reverse();
+    solCache.set(k0, path);
+    return path;
+  }
+
+  /* ---------- 自动求解动画 ---------- */
+  function setControls(disabled){
+    btnShuffle.disabled = btnHint.disabled = btnReset.disabled = disabled;
+    btnSolve.disabled = false;
+  }
+
+  function stopPlay(){
+    playing = false;
+    boardEl.classList.remove('locked');
+    btnSolve.textContent = '自动求解';
+    setControls(false);
+  }
+
+  function autoSolve(){
+    if (playing || busy) return;
+    if (solved()){ say('已经是拼好的状态了', 'warn'); return; }
+    busy = true;
+    setControls(true);
+    boardEl.classList.add('locked');
+    say('正在计算最短路径…');
+
+    setTimeout(function(){
+      var path = solve(state);
+      busy = false;
+      if (!path || !path.length){
+        setControls(false);
+        boardEl.classList.remove('locked');
+        say('这张图无解，请重新打乱', 'warn');
+        return;
+      }
+      playing = true;
+      btnSolve.textContent = '停止求解';
+      leftEl.textContent = path.length;
+      say('最短 ' + path.length + ' 步，开始自动走');
+      var i = 0;
+      var speed = path.length > 18 ? 240 : 360;
+      (function step(){
+        if (!playing) return;
+        if (i >= path.length){ stopPlay(); return; }
+        move(path[i], true);
+        i++;
+        leftEl.textContent = Math.max(path.length - i, 0);
+        setTimeout(step, speed);
+      })();
+    }, 30);
+  }
+
+  /* ---------- 提示一步 ---------- */
+  function hint(){
+    if (playing || busy) return;
+    if (solved()){ say('已经拼好了', 'warn'); return; }
+    var path = solve(state);
+    if (!path || !path.length){ say('这张图无解，请重新打乱', 'warn'); return; }
+    hintPos = path[0];
+    render();
+    leftEl.textContent = path.length;
+    say('高亮的那块可以动，最优还需 ' + path.length + ' 步');
+    setTimeout(function(){
+      hintPos = -1;
+      if (!playing) render();
+    }, 1600);
+  }
+
+  /* ---------- 键盘 ---------- */
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'r' || e.key === 'R'){ reset(); return; }
+    if (e.key === ' '){ e.preventDefault(); autoSolve(); return; }
+    if (playing) return;
+    var z = state.indexOf(0);
+    var target = -1;
+    if (e.key === 'ArrowUp' && z + 3 < SIZE) target = z + 3;
+    if (e.key === 'ArrowDown' && z - 3 >= 0) target = z - 3;
+    if (e.key === 'ArrowLeft' && z % 3 < 2) target = z + 1;
+    if (e.key === 'ArrowRight' && z % 3 > 0) target = z - 1;
+    if (target >= 0){ e.preventDefault(); move(target); }
+  });
+
+  /* ---------- 绑定 ---------- */
+  btnShuffle.addEventListener('click', shuffle);
+  btnSolve.addEventListener('click', function(){
+    if (playing){ stopPlay(); say('已停止自动求解'); }
+    else autoSolve();
+  });
+  btnHint.addEventListener('click', hint);
+  btnReset.addEventListener('click', reset);
+
+  buildTiles();
+  render();
+})();
+</script>
+</body>
+</html>
