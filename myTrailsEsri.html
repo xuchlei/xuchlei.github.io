@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="creator" content="AI&me">
+<title>我的足迹</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'">
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; font-family:"Segoe UI","Microsoft YaHei",sans-serif; }
+  #map { width:100%; height:100%; background:#1a1a1a; }
+
+  /* 右上角容器：控制面板 + 年度下拉垂直排列 */
+  #rightDock {
+    position:absolute; top:16px; right:16px; z-index:1000;
+    display:flex; flex-direction:column; align-items:flex-end; gap:10px;
+  }
+  /* 年度下拉：与其他版本一致（蓝底红字 0.8 透明，同行排列） */
+  #yearPanel {
+    position:static; z-index:1000;
+    background:#00adff; opacity:.8; padding:2px 5px; border-radius:4px;
+    box-shadow:0 1px 3px rgba(0,0,0,.25); font-size:11px; color:red; white-space:nowrap;
+  }
+  #yearPanel label { vertical-align:middle; }
+  #year {
+    color:red; font-size:11px; border:1px solid #ccc; border-radius:3px;
+    padding:1px 3px; background:#fff; cursor:pointer;
+    display:inline-block; vertical-align:middle; width:auto;
+  }
+
+  .panel {
+    position:absolute; z-index:1000; background:rgba(16,22,30,.86);
+    backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.12);
+    border-radius:10px; color:#e8eef5; box-shadow:0 6px 24px rgba(0,0,0,.35);
+  }
+  #ctrl { position:static; padding:12px 14px; min-width:196px; }
+  #ctrl h1 { margin:0 0 2px; font-size:14px; font-weight:600; }
+  #ctrl .sub { font-size:11px; color:#8fa3b8; margin-bottom:10px; }
+  .label { font-size:11px; color:#8fa3b8; margin:9px 0 5px; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; }
+  button {
+    font:inherit; font-size:12px; cursor:pointer; padding:5px 10px; border-radius:6px;
+    border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06);
+    color:#dbe6f0; transition:all .15s ease;
+  }
+  button:hover { background:rgba(0,173,255,.22); border-color:rgba(0,173,255,.5); }
+  button.on { background:#00adff; border-color:#00adff; color:#fff; font-weight:600; }
+  #stat { margin-top:10px; font-size:11px; color:#8fa3b8; line-height:1.7; }
+  #stat b { color:#00adff; }
+
+  .leaflet-popup-content-wrapper { border-radius:8px; }
+  .leaflet-popup-content { font-size:12px; line-height:1.6; margin:10px 12px; }
+  .init-popup .leaflet-popup-content { margin:8px 10px !important; width:340px !important; max-width:none !important; }
+  .init-popup .leaflet-popup-content > div { width:340px; box-sizing:border-box; }
+  .leaflet-popup-content h4 { margin:0 0 5px; font-size:13px; }
+  .leaflet-popup-content img { max-width:190px; max-height:130px; border-radius:4px; }
+  .leaflet-control-attribution { font-size:10px !important; }
+  @media (max-width:640px) { #ctrl { min-width:0; padding:9px 11px; } }
+</style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="rightDock">
+  <div id="ctrl" class="panel">
+    <div class="label">底图风格</div>
+    <div class="row" id="baseBtns">
+      <button data-base="street">街道</button>
+      <button data-base="satellite" class="on">卫星</button>
+      <button data-base="topo">地形</button>
+    </div>
+    <div class="label">行政区</div>
+    <div class="row" id="areaBtns">
+      <button data-area="on" class="on">显示</button>
+      <button data-area="off">隐藏</button>
+    </div>
+    <div id="stat"></div>
+  </div>
+
+  <div id="yearPanel">
+    <label>年度</label>
+    <select id="year"></select>
+  </div>
+  </div>
+
+<script src="data.js"></script>
+<script src="areas_boundary.js"></script>
+<script>
+/* ================= 坐标系工具 =================
+   Esri 底图为 WGS-84。data.js 中：
+     flag:"1" = BD-09（百度拾取器国内）→ BD-09 → GCJ-02 → WGS-84
+     flag:"0" = WGS-84（海外）→ 原样使用
+   行政区边界 areas_boundary.js 为 GCJ-02 → 需 GCJ-02 → WGS-84 */
+var PI = Math.PI, A = 6378245.0, EE = 0.00669342162296594323;
+function outOfChina(lng, lat) { return !(lng > 73.66 && lng < 135.05 && lat > 3.86 && lat < 53.55); }
+function transformLat(x, y) {
+  var r = -100 + 2*x + 3*y + 0.2*y*y + 0.1*x*y + 0.2*Math.sqrt(Math.abs(x));
+  r += (20*Math.sin(6*x*PI) + 20*Math.sin(2*x*PI)) * 2/3;
+  r += (20*Math.sin(y*PI) + 40*Math.sin(y/3*PI)) * 2/3;
+  r += (160*Math.sin(y/12*PI) + 320*Math.sin(y*PI/30)) * 2/3;
+  return r;
+}
+function transformLng(x, y) {
+  var r = 300 + x + 2*y + 0.1*x*x + 0.1*x*y + 0.1*Math.sqrt(Math.abs(x));
+  r += (20*Math.sin(6*x*PI) + 20*Math.sin(2*x*PI)) * 2/3;
+  r += (20*Math.sin(x*PI) + 40*Math.sin(x/3*PI)) * 2/3;
+  r += (150*Math.sin(x/12*PI) + 300*Math.sin(x/30*PI)) * 2/3;
+  return r;
+}
+function bd09ToGcj02(lng, lat) {
+  var pi = PI * 3000.0 / 180.0;
+  var x = lng - 0.0065, y = lat - 0.006;
+  var z = Math.sqrt(x*x + y*y) - 0.00002 * Math.sin(y * pi);
+  var theta = Math.atan2(y, x) - 0.000003 * Math.cos(x * pi);
+  return [z * Math.cos(theta), z * Math.sin(theta)];
+}
+function gcj02ToWgs84(lng, lat) {
+  if (outOfChina(lng, lat)) return [lng, lat];
+  var dLat = transformLat(lng - 105.0, lat - 35.0);
+  var dLng = transformLng(lng - 105.0, lat - 35.0);
+  var radLat = lat / 180.0 * PI;
+  var magic = 1 - EE * Math.pow(Math.sin(radLat), 2);
+  var s = Math.sqrt(magic);
+  dLat = (dLat * 180.0) / ((A * (1 - EE)) / (magic * s) * PI);
+  dLng = (dLng * 180.0) / (A / s * Math.cos(radLat) * PI);
+  return [lng - dLng, lat - dLat];
+}
+function toWgs84(lng, lat, flag) {
+  if (flag === "1" || flag === 1) { var g = bd09ToGcj02(lng, lat); return gcj02ToWgs84(g[0], g[1]); }
+  return [lng, lat];
+}
+
+/* ================= 配置 ================= */
+var BASES = {
+  street:    { name:"街道图", url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}" },
+  satellite: { name:"卫星影像", url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" },
+  topo:      { name:"地形图", url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}" }
+};
+var AREA_COLOR = { yantai:"#1e88e5", jinan:"#43a047", hangzhou:"#e53935", shanghai:"#fb8c00" };
+function cityKeyOf(adcode) {
+  var p = String(adcode);
+  if (p.indexOf("3706") === 0) return "yantai";
+  if (p.indexOf("3701") === 0) return "jinan";
+  if (p.indexOf("3301") === 0) return "hangzhou";
+  if (p.indexOf("31") === 0) return "shanghai";
+  return "other";
+}
+
+/* ================= Leaflet 加载（双 CDN 兜底） ================= */
+function loadLeaflet(cb) {
+  var urls = [
+    "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+    "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+  ];
+  var i = 0;
+  (function next() {
+    if (i >= urls.length) {
+      document.getElementById("stat").innerHTML = "<b style='color:#ff6b6b'>Leaflet 加载失败，请检查网络</b>";
+      return;
+    }
+    var s = document.createElement("script");
+    s.src = urls[i++]; s.onload = cb; s.onerror = next;
+    document.head.appendChild(s);
+  })();
+}
+
+loadLeaflet(function () {
+  var map = L.map("map", {
+    center:[36, 125], zoom:5, zoomControl:true, preferCanvas:true,
+    maxBounds:[[-85, -180], [85, 180]], maxBoundsViscosity:1.0
+  });
+
+  /* ---- 动态 minZoom：世界宽度(256×2^z) 不小于视口宽度，避免 noWrap 下露灰边 ---- */
+  function fitMinZoom() {
+    var w = map.getSize().x;
+    var z = Math.ceil(Math.log(w / 256) / Math.LN2);
+    return Math.max(1, z);
+  }
+  map.setMinZoom(fitMinZoom());
+
+  /* ---- 底图 ---- */
+  var baseLayer = null;
+  function setBase(key) {
+    var cfg = BASES[key];
+    if (baseLayer) map.removeLayer(baseLayer);
+    baseLayer = L.tileLayer(cfg.url, {
+      maxZoom:19, noWrap:true,
+      attribution:'Tiles &copy; <a href="https://www.esri.com/">Esri</a>'
+    }).addTo(map);
+    document.querySelectorAll("#baseBtns button").forEach(function(b){ b.classList.toggle("on", b.dataset.base===key); });
+  }
+  setBase("satellite");
+
+  /* ---- 行政区边界（GCJ-02 → WGS-84） ---- */
+  var areaLayer = L.layerGroup().addTo(map);
+  function drawAreas() {
+    areaLayer.clearLayers();
+    if (typeof AREA_BOUNDARIES === "undefined") return;
+    AREA_BOUNDARIES.features.forEach(function (f) {
+      var color = AREA_COLOR[cityKeyOf(f.properties.adcode)] || "#888888";
+      var g = f.geometry;
+      var polys = g.type === "MultiPolygon" ? g.coordinates : (g.type === "Polygon" ? [g.coordinates] : []);
+      polys.forEach(function (poly) {
+        var ring = poly[0].map(function (c) { var w = gcj02ToWgs84(c[0], c[1]); return [w[1], w[0]]; });
+        L.polygon(ring, { color:color, weight:2, fillColor:color, fillOpacity:.2 }).addTo(areaLayer);
+      });
+    });
+  }
+  drawAreas();
+
+  /* ---- 足迹标记 ---- */
+  var markerLayer = L.layerGroup().addTo(map);
+  var markerList = [];
+  var TITLE_RED = "#d32f2f", TITLE_BLUE = "#1565c0";
+
+  function buildContent(p) {
+    var h = '<div style="background:#FFF8;padding:2px;min-width:200px;max-width:300px;">';
+    h += '<h4 style="margin:0 0 5px;">' + p.title + '</h4>';
+    h += '<span style="text-indent:2em;display:block;">' + (p.content || "") + '</span>';
+    if (p.img && p.img !== "") {
+      h += '<div style="margin-top:6px;"><img src="' + p.img + '" style="max-width:190px;max-height:130px;border-radius:4px;" /></div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  function addMarker(p) {
+    var w = toWgs84(p.lng, p.lat, p.flag);
+    var ll = [w[1], w[0]];
+    var hasTitle = typeof p.title === "string" && p.title !== "";
+    var m = L.circleMarker(ll, {
+      radius: hasTitle ? 6 : 4,
+      color: "#fff", weight: hasTitle ? 1.5 : 1,
+      fillColor: hasTitle ? TITLE_BLUE : TITLE_RED,
+      fillOpacity: .9
+    });
+    if (hasTitle) {
+      if (!p._built) { p._html = buildContent(p); p._built = true; }
+      m.bindPopup(p._html);
+    }
+    m.addTo(markerLayer);
+    markerList.push({ ll:ll, marker:m });
+  }
+
+  /* ---- 自动 fit ---- */
+  function fitToMarkers() {
+    if (!markerList.length) return;
+    var b = L.latLngBounds(markerList.map(function(x){ return x.ll; }));
+    map.fitBounds(b, { padding:[50,50], maxZoom:16, animate:true });
+  }
+
+  /* ---- 年份下拉：首项「全部」默认选中 + 倒序 ---- */
+  (function fillYear() {
+    var years = {};
+    for (var i=0; i<points.length; i++) {
+      var d = points[i].date;
+      if (d && /^\d{4}/.test(d)) years[d.slice(0,4)] = true;
+    }
+    var ys = Object.keys(years).sort().reverse();
+    var sel = document.getElementById("year");
+    var all = document.createElement("option");
+    all.value = ""; all.textContent = "全部"; all.selected = true; sel.appendChild(all);
+    ys.forEach(function (y) { var o=document.createElement("option"); o.value=y; o.textContent=y; sel.appendChild(o); });
+    sel.onchange = getCurrentYearPoint;
+  })();
+
+  function getCurrentYearPoint() {
+    var year = document.getElementById("year").value;
+    markerLayer.clearLayers();
+    markerList = [];
+    var n = 0;
+    for (var i=0; i<points.length; i++) {
+      var d = points[i].date;
+      if (d && /^\d{4}/.test(d) && (year === "" || d.slice(0,4) === year)) { addMarker(points[i]); n++; }
+    }
+    document.getElementById("stat").innerHTML =
+      "当前显示 <b>" + n + "</b> / " + points.length + " 个足迹";
+    fitToMarkers();
+  }
+  getCurrentYearPoint();
+
+  /* ---- 初始信息窗（诗句 + index.jpg，点击空白关闭） ----
+     原坐标 123.678995, 33.632182 来自腾讯版（GCJ-02），Esri 需先转 WGS-84 */
+  (function showInitInfo() {
+    var g = gcj02ToWgs84(123.678995, 33.632182);
+    var html = '<div style="display:flex;gap:8px;align-items:flex-start;width:340px;padding:6px 8px;font-family:Arial,Microsoft YaHei,sans-serif;">' +
+      '<div style="flex:1;line-height:1.6;font-size:11px;color:#333;min-width:0;text-align:left;">' +
+      '有一个夜晚我烧毁了所有的记忆，<br/>从此我的梦就透明了；<br/>' +
+      '有一个早晨我扔掉了所有的昨天，<br/>从此我的脚步就轻盈了。</div>' +
+      '<img style="flex:0 0 150px;width:150px;height:100px;border-radius:4px;object-fit:cover;display:block;" src="img/map/index.jpg" />' +
+      '</div>';
+    var initPopup = L.popup({ className:"init-popup", closeButton:false, autoClose:false, offset:[0,-6] })
+      .setLatLng([g[1], g[0]])
+      .setContent(html)
+      .openOn(map);
+    map.on("click", function () { map.closePopup(initPopup); });
+  })();
+
+  /* ---- 按钮事件 ---- */
+  document.querySelectorAll("#baseBtns button").forEach(function (b) {
+    b.onclick = function () { setBase(b.dataset.base); };
+  });
+  document.querySelectorAll("#areaBtns button").forEach(function (b) {
+    b.onclick = function () {
+      if (b.dataset.area === "on") areaLayer.addTo(map); else map.removeLayer(areaLayer);
+      document.querySelectorAll("#areaBtns button").forEach(function(x){ x.classList.toggle("on", x===b); });
+    };
+  });
+  window.addEventListener("resize", function () {
+    map.invalidateSize();
+    map.setMinZoom(fitMinZoom());
+  });
+});
+</script>
+</body>
+</html>

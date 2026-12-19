@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文本对比 Diff</title>
+<style>
+  :root{
+    --bg:#f4f5f2;
+    --card:#ffffff;
+    --ink:#1b1e23;
+    --sub:#636b78;
+    --muted:#949caa;
+    --line:#e2e5dc;
+    --brand:#2c4a6e;
+    --brand-soft:#e7eef5;
+    --add-bg:#e9f7ec;
+    --add-hl:#a9ddb7;
+    --add-fg:#156c30;
+    --del-bg:#fdeceb;
+    --del-hl:#f6b6b0;
+    --del-fg:#9d2c23;
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Cascadia Mono",Menlo,"Microsoft YaHei",monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:32px 18px 70px;min-height:100vh;color:var(--ink);
+    font:15px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:
+      radial-gradient(880px 460px at -8% -10%, rgba(44,74,110,.12), transparent 60%),
+      radial-gradient(720px 420px at 106% 0%, rgba(44,74,110,.06), transparent 55%),
+      var(--bg);
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  header{margin-bottom:6px}
+  .kicker{font-size:12px;letter-spacing:2px;color:var(--brand);display:flex;align-items:center;gap:8px}
+  .kicker i{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
+  h1{font-size:25px;margin:8px 0 5px;font-weight:650;letter-spacing:.3px}
+  header p{margin:0;color:var(--sub);font-size:13px}
+
+  /* ---------- editors ---------- */
+  .editors{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:20px}
+  .ed{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:.15s}
+  .ed:focus-within{border-color:#a9bdd4;box-shadow:0 0 0 3px rgba(44,74,110,.09)}
+  .edhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 13px;border-bottom:1px solid var(--line);background:#fbfbf8}
+  .edhead b{font-size:12.5px;font-weight:650;letter-spacing:.4px;color:var(--brand);display:flex;align-items:center;gap:7px}
+  .edhead b::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand)}
+  .edhead.r b::before{background:#2e8a4c}
+  .edhead span{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  textarea{
+    display:block;width:100%;border:0;outline:0;resize:vertical;min-height:190px;padding:10px 14px 12px;
+    background:transparent;color:var(--ink);font:13.3px/1.65 var(--mono);tab-size:4;
+  }
+  textarea::placeholder{color:#b4bbc7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;font-size:13.5px}
+
+  /* ---------- toolbar ---------- */
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-top:13px}
+  .opts{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .ck{display:inline-flex;align-items:center;gap:6px;font-size:12.8px;color:var(--sub);cursor:pointer;user-select:none}
+  .ck input{width:15px;height:15px;accent-color:var(--brand);margin:0;cursor:pointer}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:#fff;padding:2px}
+  .seg button{border:0;background:none;font:inherit;font-size:12.5px;color:var(--sub);padding:4px 13px;border-radius:999px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .seg button:hover{color:var(--ink)}
+  .seg button.on{background:var(--brand);color:#fff;font-weight:600}
+  .acts{display:flex;gap:7px;flex-wrap:wrap}
+  .btn{
+    border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:9px;padding:5px 12px;
+    font:inherit;font-size:12.5px;cursor:pointer;transition:.15s;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+  }
+  .btn:hover{border-color:#a9bdd4;color:var(--brand);background:#fbfcfe}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:#223b59;color:#fff}
+
+  /* ---------- stats ---------- */
+  .stats{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 10px;font-size:12.5px;color:var(--sub)}
+  .stat{display:inline-flex;align-items:baseline;gap:5px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;white-space:nowrap}
+  .stat b{font-size:14px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+  .stat.add b{color:var(--add-fg)}
+  .stat.del b{color:var(--del-fg)}
+  .stat.mod b{color:#9a6410}
+  .legend{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:11.8px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  .legend .la{background:var(--add-hl)}
+  .legend .ld{background:var(--del-hl)}
+
+  /* ---------- result table ---------- */
+  .dtable{background:#fff;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+  .row{display:grid}
+  .side .row{grid-template-columns:48px minmax(0,1fr) 48px minmax(0,1fr)}
+  .uni .row{grid-template-columns:48px 24px minmax(0,1fr)}
+  .row + .row{border-top:1px solid #eef0ea}
+  .row > div{min-width:0}
+  .g{
+    font:11px/1.9 var(--mono);color:var(--muted);text-align:right;padding:2px 7px 2px 0;
+    background:#f5f6f2;user-select:none;font-variant-numeric:tabular-nums;
+  }
+  .c{
+    font:12.8px/1.68 var(--mono);padding:2px 10px 2px 9px;white-space:pre-wrap;word-break:break-word;tab-size:4;
+  }
+  .c.wrapnum{white-space:normal}
+  .c.none{background:repeating-linear-gradient(135deg,#fafbf7,#fafbf7 6px,#f1f3ec 6px,#f1f3ec 12px)}
+  .c.del,.c.ml{background:var(--del-bg)}
+  .c.ins,.c.mr{background:var(--add-bg)}
+  .c.eq{background:#fff}
+  .sgn{font:600 13px/1.68 var(--mono);text-align:center;padding:2px 0;user-select:none;background:#fff}
+  .row.delrow .sgn,.row.delrow .c{background:var(--del-bg)}
+  .row.addrow .sgn,.row.addrow .c{background:var(--add-bg)}
+  .row.delrow .sgn{color:var(--del-fg)}
+  .row.addrow .sgn{color:var(--add-fg)}
+  .row.chgdel .sgn{color:var(--del-fg)}
+  .row.chgadd .sgn{color:var(--add-fg)}
+  .row.delrow .g,.row.chgdel .g{background:#f6eeec}
+  .row.addrow .g,.row.chgadd .g{background:#edf5ef}
+  .hl-d{background:var(--del-hl);border-radius:2px}
+  .hl-i{background:var(--add-hl);border-radius:2px}
+  .row.more{display:block;text-align:center;padding:6px 10px;cursor:pointer;background:#f7f8f4;color:var(--muted);font-size:12px;letter-spacing:.5px;transition:.15s}
+  .row.more:hover{background:#eef1ea;color:var(--brand)}
+
+  .blank{text-align:center;color:var(--muted);font-size:13.3px;padding:44px 16px;border:1px dashed var(--line);border-radius:13px;background:#fff;line-height:1.9}
+  .blank b{color:var(--sub);font-weight:600}
+
+  footer{
+    margin-top:28px;padding-top:14px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#9aa1a8;font-size:11.8px;line-height:1.8;
+  }
+  footer code{font:11px Consolas,Menlo,monospace;background:#e9ece2;border-radius:4px;padding:1px 5px;color:#74809a}
+
+  .toast{
+    position:fixed;left:50%;bottom:30px;transform:translate(-50%,18px);opacity:0;pointer-events:none;
+    background:#1b1e23;color:#fff;font-size:13px;padding:9px 18px;border-radius:999px;transition:.2s;z-index:9;max-width:calc(100vw - 40px);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:700px){
+    body{padding:26px 13px 56px}
+    h1{font-size:22px}
+    .editors{grid-template-columns:1fr}
+    textarea{min-height:140px}
+    .side .row{grid-template-columns:34px minmax(0,1fr) 34px minmax(0,1fr)}
+    .uni .row{grid-template-columns:34px 20px minmax(0,1fr)}
+    .g{padding-right:4px;font-size:10px}
+    .c{padding:2px 6px;font-size:12px}
+    .legend{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker"><i></i>TEXT DIFF · 文本对比</div>
+    <h1>文本对比 Diff</h1>
+    <p>逐行对比两段文本，新增、删除、改动一眼看清；改动行里还能标到哪个字变了。纯本地离线，内容不上传。</p>
+  </header>
+
+  <div class="editors">
+    <div class="ed">
+      <div class="edhead"><b>原文（左）</b><span id="cntL">0 行</span></div>
+      <textarea id="taL" placeholder="粘贴旧版本内容，或把 .txt / .md / .json 文件拖到这里" spellcheck="false"></textarea>
+    </div>
+    <div class="ed">
+      <div class="edhead r"><b>新文（右）</b><span id="cntR">0 行</span></div>
+      <textarea id="taR" placeholder="粘贴新版本内容，或把文件拖到这里" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <div class="bar">
+    <div class="opts">
+      <label class="ck"><input type="checkbox" id="chkCase">忽略大小写</label>
+      <label class="ck"><input type="checkbox" id="chkWS">忽略空白</label>
+      <label class="ck"><input type="checkbox" id="chkOnly">只看差异</label>
+      <div class="seg" id="viewSeg">
+        <button data-view="side" class="on">并排</button>
+        <button data-view="uni">统一</button>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="btn" id="btnSwap" title="左右对调">⇄ 交换</button>
+      <button class="btn" id="btnSample">载入示例</button>
+      <button class="btn" id="btnClear">清空</button>
+      <button class="btn primary" id="btnCopy">复制统一 diff</button>
+    </div>
+  </div>
+
+  <div class="stats" id="stats" style="display:none">
+    <span class="stat"><b id="stSim">100%</b> 相似度</span>
+    <span class="stat"><b id="stEq">0</b> 相同行</span>
+    <span class="stat mod"><b id="stMod">0</b> 修改处</span>
+    <span class="stat add"><b id="stAdd">0</b> 新增行</span>
+    <span class="stat del"><b id="stDel">0</b> 删除行</span>
+    <span class="legend"><span><i class="la"></i>新增字符</span><span><i class="ld"></i>删除字符</span></span>
+  </div>
+
+  <div id="resultWrap"><div class="blank">两边都粘贴内容后，这里会实时显示对比结果。<br>也可以点右上角「<b>载入示例</b>」先看看效果。</div></div>
+
+  <footer>
+    <span>逐行对齐用 Myers 差分算法 · 改动行内再做一次字符级差分</span>
+    <span>离线可用 · 数据不出本机 · <code>文本对比.html</code></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ================= 基础工具 ================= */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+  }
+  function esc(s){
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function copyText(text, msg){
+    function done(){ toast(msg || '已复制'); }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); done(); }catch(e){ toast('复制失败'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+
+  /* ================= Myers 差分 ================= */
+  /* DIFF_START */
+  // a、b 为数组，eq 为相等判断；返回 [{t:0| -1|1, ai, bi}]，t=0 相同 / -1 删除 / 1 新增
+  function diffSeq(a, b, eq){
+    eq = eq || function(x, y){ return x === y; };
+    var n = a.length, m = b.length;
+    var out = [], i;
+    if (n === 0 && m === 0) return out;
+    if (n === 0){ for (i = 0; i < m; i++) out.push({t:1, bi:i}); return out; }
+    if (m === 0){ for (i = 0; i < n; i++) out.push({t:-1, ai:i}); return out; }
+
+    var max = n + m, off = max;
+    var v = new Array(2 * max + 1);
+    for (i = 0; i <= 2 * max; i++) v[i] = 0;
+    var trace = [];
+    var d, k, x, y, done = false;
+    for (d = 0; d <= max && !done; d++){
+      trace.push(v.slice());
+      for (k = -d; k <= d; k += 2){
+        if (k === -d || (k !== d && v[off + k - 1] < v[off + k + 1])) x = v[off + k + 1];
+        else x = v[off + k - 1] + 1;
+        y = x - k;
+        while (x < n && y < m && eq(a[x], b[y])){ x++; y++; }
+        v[off + k] = x;
+        if (x >= n && y >= m){ done = true; break; }
+      }
+    }
+    // 回溯
+    x = n; y = m;
+    var rev = [];
+    for (d = trace.length - 1; d >= 0; d--){
+      var vv = trace[d];
+      k = x - y;
+      var pk = (k === -d || (k !== d && vv[off + k - 1] < vv[off + k + 1])) ? k + 1 : k - 1;
+      var px = vv[off + pk], py = px - pk;
+      while (x > px && y > py){ x--; y--; rev.push({t:0, ai:x, bi:y}); }
+      if (d > 0){
+        if (x === px){ y--; rev.push({t:1, bi:y}); }
+        else { x--; rev.push({t:-1, ai:x}); }
+      }
+    }
+    rev.reverse();
+    return rev;
+  }
+
+  // 字符级 diff：返回左右两段 [{t:'', 'd', 'i', s}]
+  function charDiff(a, b){
+    var A = Array.from(a), B = Array.from(b);
+    var ops = diffSeq(A, B, function(x, y){ return x === y; });
+    var L = [], R = [];
+    function add(arr, t, s){
+      if (!s) return;
+      if (arr.length && arr[arr.length - 1].t === t) arr[arr.length - 1].s += s;
+      else arr.push({t:t, s:s});
+    }
+    ops.forEach(function(o){
+      if (o.t === 0){ add(L, '', A[o.ai]); add(R, '', B[o.bi]); }
+      else if (o.t === -1) add(L, 'd', A[o.ai]);
+      else add(R, 'i', B[o.bi]);
+    });
+    return {l:L, r:R};
+  }
+  /* DIFF_END */
+
+  /* ================= 行切分 / 归一化 ================= */
+  function splitLines(text){
+    text = text.replace(/\r\n?/g, '\n');
+    if (text === '') return [];
+    var arr = text.split('\n');
+    if (arr.length > 1 && arr[arr.length - 1] === '') arr.pop();   // 末尾换行不算多一行
+    return arr;
+  }
+  function makeNorm(ignoreCase, ignoreWS){
+    return function(line){
+      var s = line;
+      if (ignoreWS) s = s.replace(/[\s\u3000]+/g, '');
+      if (ignoreCase) s = s.toLowerCase();
+      return s;
+    };
+  }
+
+  var state = {
+    rows: null,
+    stats: null,
+    view: 'side',
+    collapse: false,
+    expanded: {}
+  };
+
+  /* ================= 计算 ================= */
+  function compute(){
+    var rawL = $('taL').value, rawR = $('taR').value;
+    var A = splitLines(rawL), B = splitLines(rawR);
+
+    $('cntL').textContent = A.length + ' 行';
+    $('cntR').textContent = B.length + ' 行';
+
+    if (!A.length && !B.length){
+      state.rows = null; state.stats = null;
+      render();
+      return;
+    }
+
+    var ignoreCase = $('chkCase').checked, ignoreWS = $('chkWS').checked;
+    var norm = makeNorm(ignoreCase, ignoreWS);
+    var NA = A.map(norm), NB = B.map(norm);
+
+    var ops = diffSeq(NA, NB, function(x, y){ return x === y; });
+
+    var eq = 0, ins = 0, del = 0;
+    ops.forEach(function(o){ if (o.t === 0) eq++; else if (o.t === 1) ins++; else del++; });
+
+    // 逐块配对成显示行
+    var rows = [], idx = 0, mod = 0;
+    while (idx < ops.length){
+      var op = ops[idx];
+      if (op.t === 0){
+        rows.push({kind:'eq', aNo:op.ai + 1, bNo:op.bi + 1, aText:A[op.ai], bText:B[op.bi]});
+        idx++;
+        continue;
+      }
+      var dels = [], adds = [];
+      while (idx < ops.length && ops[idx].t !== 0){
+        if (ops[idx].t === -1) dels.push(ops[idx].ai); else adds.push(ops[idx].bi);
+        idx++;
+      }
+      var k = Math.max(dels.length, adds.length);
+      for (var j = 0; j < k; j++){
+        var li = j < dels.length ? dels[j] : null;
+        var rj = j < adds.length ? adds[j] : null;
+        if (li !== null && rj !== null){
+          var cd = charDiff(A[li], B[rj]);
+          rows.push({kind:'chg', aNo:li + 1, bNo:rj + 1, aText:A[li], bText:B[rj], aSegs:cd.l, bSegs:cd.r});
+          mod++;
+        } else if (li !== null){
+          rows.push({kind:'del', aNo:li + 1, bNo:null, aText:A[li], bText:null, aSegs:null, bSegs:null});
+        } else {
+          rows.push({kind:'add', aNo:null, bNo:rj + 1, aText:null, bText:B[rj], aSegs:null, bSegs:null});
+        }
+      }
+    }
+
+    var total = A.length + B.length;
+    var sim = total ? Math.max(0, Math.round((1 - (del + ins) / total) * 1000) / 10) : 100;
+
+    state.rows = rows;
+    state.stats = {sim:sim, eq:eq, mod:mod, ins:ins, del:del};
+    state.expanded = {};
+    render();
+  }
+
+  /* ================= 渲染 ================= */
+  function textHTML(text){
+    return esc(text).replace(/\t/g, '    ');
+  }
+  function segsHTML(segs, fallbackText){
+    if (!segs) return textHTML(fallbackText == null ? '' : fallbackText);
+    return segs.map(function(s){
+      var t = textHTML(s.s).replace(/\t/g, '    ');
+      return s.t ? '<span class="hl-' + s.t + '">' + t + '</span>' : t;
+    }).join('');
+  }
+
+  function rowHTML(row){
+    if (state.view === 'side'){
+      var lc = 'c ', rc = 'c ', lh, rh;
+      if (row.kind === 'eq'){ lc += 'eq'; rc += 'eq'; }
+      else if (row.kind === 'del'){ lc += 'del'; rc += 'none'; }
+      else if (row.kind === 'add'){ lc += 'none'; rc += 'ins'; }
+      else { lc += 'ml'; rc += 'mr'; }
+      lh = row.aText === null ? '' : segsHTML(row.aSegs, row.aText);
+      rh = row.bText === null ? '' : segsHTML(row.bSegs, row.bText);
+      return '<div class="row ' + row.kind + '">' +
+        '<div class="g">' + (row.aNo || '') + '</div>' +
+        '<div class="' + lc + '">' + lh + '</div>' +
+        '<div class="g">' + (row.bNo || '') + '</div>' +
+        '<div class="' + rc + '">' + rh + '</div>' +
+      '</div>';
+    }
+    // 统一视图
+    if (row.kind === 'eq'){
+      return '<div class="row eq">' +
+        '<div class="g">' + row.aNo + '</div><div class="sgn"> </div>' +
+        '<div class="c eq">' + textHTML(row.aText) + '</div></div>';
+    }
+    if (row.kind === 'del'){
+      return '<div class="row delrow">' +
+        '<div class="g">' + row.aNo + '</div><div class="sgn">−</div>' +
+        '<div class="c del">' + textHTML(row.aText) + '</div></div>';
+    }
+    if (row.kind === 'add'){
+      return '<div class="row addrow">' +
+        '<div class="g">' + row.bNo + '</div><div class="sgn">+</div>' +
+        '<div class="c ins">' + textHTML(row.bText) + '</div></div>';
+    }
+    // 改动：删一行 + 加一行
+    return '<div class="row chgdel">' +
+        '<div class="g">' + row.aNo + '</div><div class="sgn">−</div>' +
+        '<div class="c del">' + segsHTML(row.aSegs, row.aText) + '</div></div>' +
+      '<div class="row chgadd">' +
+        '<div class="g">' + row.bNo + '</div><div class="sgn">+</div>' +
+        '<div class="c ins">' + segsHTML(row.bSegs, row.bText) + '</div></div>';
+  }
+
+  function render(){
+    var wrap = $('resultWrap');
+
+    if (!state.rows){
+      $('stats').style.display = 'none';
+      wrap.innerHTML = '<div class="blank">两边都粘贴内容后，这里会实时显示对比结果。<br>也可以点右上角「<b>载入示例</b>」先看看效果。</div>';
+      return;
+    }
+
+    var st = state.stats;
+    $('stats').style.display = 'flex';
+    $('stSim').textContent = st.sim + '%';
+    $('stEq').textContent = st.eq;
+    $('stMod').textContent = st.mod;
+    $('stAdd').textContent = st.ins;
+    $('stDel').textContent = st.del;
+
+    var rows = state.rows, html = '', i = 0;
+    while (i < rows.length){
+      if (rows[i].kind === 'eq' && state.collapse){
+        var j = i;
+        while (j < rows.length && rows[j].kind === 'eq') j++;
+        var cnt = j - i;
+        if (state.expanded[i]){
+          for (var k = i; k < j; k++) html += rowHTML(rows[k]);
+        } else {
+          html += '<div class="row more" data-start="' + i + '">⋯⋯ 中间 ' + cnt + ' 行相同，点击展开 ⋯⋯</div>';
+        }
+        i = j;
+        continue;
+      }
+      html += rowHTML(rows[i]);
+      i++;
+    }
+
+    wrap.innerHTML = '<div class="dtable ' + state.view + '">' + html + '</div>';
+  }
+
+  /* ================= 事件 ================= */
+  var timer = null;
+  function schedule(){
+    clearTimeout(timer);
+    timer = setTimeout(function(){
+      try{ localStorage.setItem('wb_diff_l', $('taL').value); localStorage.setItem('wb_diff_r', $('taR').value); }catch(e){}
+      compute();
+    }, 110);
+  }
+
+  $('taL').addEventListener('input', schedule);
+  $('taR').addEventListener('input', schedule);
+
+  ['chkCase', 'chkWS'].forEach(function(id){
+    $(id).addEventListener('change', compute);
+  });
+  $('chkOnly').addEventListener('change', function(){
+    state.collapse = this.checked;
+    state.expanded = {};
+    render();
+  });
+  $('viewSeg').addEventListener('click', function(ev){
+    var b = ev.target.closest('button'); if (!b) return;
+    Array.prototype.forEach.call(this.children, function(c){ c.classList.toggle('on', c === b); });
+    state.view = b.dataset.view;
+    render();
+  });
+
+  $('resultWrap').addEventListener('click', function(ev){
+    var el = ev.target.closest('.row.more'); if (!el) return;
+    state.expanded[el.dataset.start] = true;
+    render();
+  });
+
+  $('btnSwap').addEventListener('click', function(){
+    var a = $('taL').value; $('taL').value = $('taR').value; $('taR').value = a;
+    compute();
+  });
+  $('btnClear').addEventListener('click', function(){
+    $('taL').value = ''; $('taR').value = '';
+    compute();
+    $('taL').focus();
+  });
+
+  var SAMPLE_L = [
+    '租赁协议',
+    '',
+    '甲方：烟台九田国际水产品批发市场管理有限公司',
+    '乙方：徐某某',
+    '',
+    '一、租赁内容',
+    '1、乙方自愿租赁 A 区 45、46、47、48 号库房，市场管理费 7020 元，卫生管理费 200 元，主要经营海鲜。',
+    '二、租赁金额及付款方式',
+    '以上各项管理费用合计 7220 元。在签订本协议当日乙方将款项一次性支付给甲方。',
+    '三、租赁期限',
+    '自 2026 年 12 月 16 日至 2026 年 12 月 31 日止。',
+    '四、本协议一式两份，甲乙双方各执一份，自签字之日起生效。'
+  ].join('\n');
+
+  var SAMPLE_R = [
+    '租赁协议',
+    '',
+    '甲方：烟台九田国际水产品批发市场管理有限公司',
+    '乙方：徐某某',
+    '',
+    '一、租赁内容',
+    '1、乙方自愿租赁 A 区 45、46、47、48 号库房，市场管理费 70200 元，卫生管理费 200 元，主要经营海鲜。',
+    '2、乙方自愿租赁 A 区 33 号停车位，卫生管理费 100 元。',
+    '二、租赁金额及付款方式',
+    '以上各项管理费用合计 70400 元。在签订本协议当日乙方将款项一次性支付给甲方。',
+    '三、租赁期限',
+    '自 2026 年 1 月 1 日至 2026 年 12 月 31 日止。',
+    '四、本协议一式两份，甲乙双方各执一份，自签字之日起生效。',
+    '五、未尽事宜，由双方协商解决。'
+  ].join('\n');
+
+  $('btnSample').addEventListener('click', function(){
+    $('taL').value = SAMPLE_L; $('taR').value = SAMPLE_R;
+    state.expanded = {};
+    compute();
+  });
+
+  $('btnCopy').addEventListener('click', function(){
+    if (!state.rows){ toast('还没有可复制的结果'); return; }
+    var lines = [];
+    state.rows.forEach(function(r){
+      if (r.kind === 'eq') lines.push('  ' + r.aText);
+      else if (r.kind === 'del') lines.push('- ' + r.aText);
+      else if (r.kind === 'add') lines.push('+ ' + r.bText);
+      else { lines.push('- ' + r.aText); lines.push('+ ' + r.bText); }
+    });
+    copyText(lines.join('\n'), '已复制统一 diff（' + lines.length + ' 行）');
+  });
+
+  /* 拖拽文本文件 */
+  function dropHandler(ta){
+    return function(ev){
+      var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (!f) return;
+      ev.preventDefault();
+      var rd = new FileReader();
+      rd.onload = function(){ ta.value = rd.result; ta.dispatchEvent(new Event('input')); };
+      rd.readAsText(f, 'utf-8');
+    };
+  }
+  [['taL'], ['taR']].forEach(function(pair){
+    var ta = $(pair[0]);
+    ta.addEventListener('dragover', function(ev){ ev.preventDefault(); });
+    ta.addEventListener('drop', dropHandler(ta));
+  });
+
+  /* 恢复上次内容 */
+  try{
+    var l = localStorage.getItem('wb_diff_l'), r = localStorage.getItem('wb_diff_r');
+    if (l != null) $('taL').value = l;
+    if (r != null) $('taR').value = r;
+  }catch(e){}
+
+  compute();
+})();
+</script>
+</body>
+</html>

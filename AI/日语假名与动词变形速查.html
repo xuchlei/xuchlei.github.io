@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="generator" content="Hexo 3.9.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日语假名 + 动词变形速查</title>
+<style>
+  :root{
+    --bg:#f4f5f0;
+    --card:#ffffff;
+    --ink:#1a1c21;
+    --sub:#666d7c;
+    --muted:#959cab;
+    --line:#e3e6dc;
+    --brand:#1f4f8f;
+    --brand-soft:#e7eef8;
+    --vermilion:#b0452c;
+    --radius:13px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:34px 18px 72px;min-height:100vh;color:var(--ink);
+    font:15px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:
+      radial-gradient(900px 480px at -10% -10%, rgba(31,79,143,.11), transparent 60%),
+      radial-gradient(760px 430px at 105% 0%, rgba(176,69,44,.07), transparent 55%),
+      var(--bg);
+  }
+  .wrap{max-width:990px;margin:0 auto}
+
+  header{margin-bottom:6px}
+  .kicker{font-size:12px;letter-spacing:2px;color:var(--brand);display:flex;align-items:center;gap:8px}
+  .kicker i{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
+  h1{font-size:25px;margin:8px 0 5px;font-weight:650;letter-spacing:.3px}
+  header p{margin:0;color:var(--sub);font-size:13px}
+
+  .tabbar{display:flex;gap:4px;margin:20px 0 0;border-bottom:1px solid var(--line)}
+  .tab{
+    border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--sub);
+    padding:10px 16px;cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;transition:.15s;
+    display:inline-flex;align-items:center;gap:7px;
+  }
+  .tab small{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.5px}
+  .tab:hover{color:var(--ink)}
+  .tab.on{color:var(--brand);border-bottom-color:var(--brand)}
+  .tab.on small{color:var(--brand)}
+
+  .pane{display:none;padding-top:18px}
+  .pane.on{display:block}
+
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+  .chips{display:flex;gap:7px;flex-wrap:wrap}
+  .chip{
+    border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:999px;padding:5px 13px;
+    font:inherit;font-size:12.5px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .chip:hover{border-color:#b9cbe6;color:var(--ink)}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:#fff;padding:2px}
+  .seg button{
+    border:0;background:none;font:inherit;font-size:12px;color:var(--sub);padding:4px 11px;border-radius:999px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .seg button:hover{color:var(--ink)}
+  .seg button.on{background:var(--brand-soft);color:var(--brand);font-weight:600}
+
+  .hint{font-size:12px;color:var(--muted);margin:12px 2px 10px}
+
+  /* ---------- kana grid ---------- */
+  .kgrid{display:grid;grid-template-columns:58px repeat(5,minmax(0,1fr));gap:8px}
+  .kgrid.yoon{grid-template-columns:58px repeat(3,minmax(0,1fr))}
+  .hcell{font-size:11.5px;color:var(--muted);text-align:center;letter-spacing:1px;padding-bottom:2px;font-variant-numeric:tabular-nums}
+  .rlab{display:flex;align-items:center;justify-content:center;font-size:12.5px;color:var(--sub);background:#eceee6;border-radius:10px;font-weight:600;letter-spacing:.5px}
+  .kcell{
+    border:1px solid var(--line);background:#fff;border-radius:12px;padding:7px 2px 6px;text-align:center;cursor:pointer;
+    transition:.14s;min-height:76px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;
+    user-select:none;position:relative;
+  }
+  .kcell:hover{border-color:#b9cbe6;background:#f8fbff;transform:translateY(-1px);box-shadow:0 8px 16px -12px rgba(31,79,143,.45)}
+  .kcell:active{transform:translateY(0)}
+  .kcell .h,.kcell .k{font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP","MS PMincho","SimSun",serif}
+  .kcell .h{font-size:30px;line-height:1.12;font-weight:500}
+  .kcell .k{font-size:13px;line-height:1.2;color:var(--sub)}
+  .kcell .r{font-size:10.5px;color:var(--muted);letter-spacing:.5px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .kcell.empty{background:transparent;border:1px dashed #dfe2d6;cursor:default;pointer-events:none}
+
+  .kgrid.mode-h .k{display:none}
+  .kgrid.mode-k .h{display:none}
+  .kgrid.mode-k .k{font-size:28px;color:var(--ink)}
+
+  .nbox{
+    margin-top:10px;display:inline-flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);
+    border-radius:12px;padding:8px 16px;cursor:pointer;transition:.14s;
+  }
+  .nbox:hover{border-color:#b9cbe6;background:#f8fbff}
+  .nbox .nb-h{font-size:26px;font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","SimSun",serif}
+  .nbox .nb-k{font-size:14px;color:var(--sub);font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN","SimSun",serif}
+  .nbox .nb-r{font-size:11px;color:var(--muted);letter-spacing:.5px}
+  .nbox em{font-style:normal;font-size:12px;color:var(--muted)}
+
+  /* ---------- verb pane ---------- */
+  .vbox{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px 18px 14px;box-shadow:0 1px 2px rgba(26,28,33,.03)}
+  .vrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .vlab{font-size:12px;color:var(--muted);letter-spacing:1px;flex:none}
+  #verb{
+    flex:1;min-width:180px;max-width:320px;font-size:25px;padding:7px 15px;border:1px solid var(--line);border-radius:12px;
+    color:var(--ink);outline:0;transition:.15s;background:#fcfcf9;
+    font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","SimSun",serif;
+  }
+  #verb:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(31,79,143,.12);background:#fff}
+  #verb::placeholder{font-size:15px;color:#b4bac6;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+  .typepills{display:flex;gap:6px;flex-wrap:wrap}
+  .tp{
+    border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:8px;padding:4px 10px;
+    font:inherit;font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .tp:hover{border-color:#b9cbe6;color:var(--ink)}
+  .tp.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .tp.on.auto{background:var(--brand-soft);border-color:#c2d3ea;color:var(--brand)}
+
+  .detline{font-size:12.5px;color:var(--sub);margin:9px 1px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .detline b{color:var(--brand);font-weight:600}
+  .detline .warn{color:var(--vermilion)}
+
+  .exs{display:flex;gap:6px;flex-wrap:wrap;margin:13px 0 0}
+  .ex{
+    border:1px solid var(--line);background:#fbfbf7;border-radius:999px;padding:4px 12px;font-size:13.5px;cursor:pointer;
+    font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","SimSun",serif;color:var(--ink);transition:.14s;
+  }
+  .ex:hover{border-color:#b9cbe6;background:#fff;color:var(--brand)}
+
+  .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:10px;margin-top:14px}
+  .fcard{
+    border:1px solid var(--line);border-radius:12px;padding:9px 13px 8px;background:#fbfbf8;cursor:pointer;transition:.15s;
+    position:relative;
+  }
+  .fcard:hover{border-color:#b9cbe6;background:#fff;box-shadow:0 8px 16px -14px rgba(31,79,143,.5)}
+  .fcard .fk{font-size:11.5px;color:var(--brand);letter-spacing:.5px;font-weight:650;display:flex;justify-content:space-between;gap:6px}
+  .fcard .fk span{color:var(--muted);font-weight:400;letter-spacing:0;white-space:nowrap}
+  .fcard .fv{
+    font-size:22px;line-height:1.3;margin-top:2px;word-break:break-all;
+    font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","SimSun",serif;
+  }
+  .fcard .fs{font-size:11.5px;color:var(--sub);margin-top:2px;line-height:1.5}
+  .vempty{text-align:center;color:var(--muted);font-size:13.5px;padding:34px 0 26px;border:1px dashed var(--line);border-radius:13px;margin-top:14px;background:#fbfbf7}
+  .vnote{
+    margin-top:12px;font-size:12.5px;color:#8a5a12;background:#fdf5e3;border:1px solid #f3e2bd;border-radius:10px;padding:8px 13px;line-height:1.65;
+  }
+  .vnote b{color:#7a4c0c}
+
+  /* ---------- rules ---------- */
+  .rhead{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:650;margin:26px 0 10px}
+  .rhead i{width:7px;height:7px;border-radius:50%;background:var(--vermilion);flex:none}
+  .rhead small{font-size:12px;font-weight:400;color:var(--muted);margin-left:2px}
+
+  .cheat{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px}
+  .cc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 14px 10px}
+  .cc b{font-size:12.5px;color:var(--brand);letter-spacing:.4px}
+  .cc p{margin:4px 0 0;font-size:13px;color:var(--sub);line-height:1.75}
+  .cc p .jp{font-size:15px;color:var(--ink);font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","SimSun",serif}
+  .cc p .arrow{color:var(--muted);margin:0 2px}
+
+  .rscroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
+  table.rt{border-collapse:collapse;width:100%;min-width:860px;font-size:12.5px}
+  table.rt th{
+    background:#eef1ea;color:var(--sub);font-weight:600;font-size:11.5px;letter-spacing:.4px;text-align:left;
+    padding:7px 7px;white-space:nowrap;border-bottom:1px solid var(--line);
+  }
+  table.rt td{padding:6px 7px;border-top:1px solid #eff1ea;white-space:nowrap;vertical-align:middle}
+  table.rt tr:first-child td{border-top:0}
+  table.rt td .jp{font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","SimSun",serif;font-size:14px}
+  table.rt td.kind{font-size:11.5px;font-weight:600;color:var(--brand);letter-spacing:.3px}
+  table.rt td.kind.irr{color:var(--vermilion)}
+  table.rt td.ex{font-weight:600}
+  table.rt tbody tr:hover{background:#fafbf6}
+  table.rt .sep td{background:#f7f8f3;border-top:1px solid var(--line)}
+
+  footer{
+    margin-top:30px;padding-top:14px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#9aa1ae;font-size:11.8px;line-height:1.8;
+  }
+  footer code{font:11px Consolas,Menlo,monospace;background:#e9ecdf;border-radius:4px;padding:1px 5px;color:#74809a}
+
+  .toast{
+    position:fixed;left:50%;bottom:30px;transform:translate(-50%,18px);opacity:0;pointer-events:none;
+    background:#1a1c21;color:#fff;font-size:13px;padding:9px 18px;border-radius:999px;transition:.2s;z-index:9;
+    max-width:calc(100vw - 40px);white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:560px){
+    body{padding:26px 13px 56px}
+    h1{font-size:22px}
+    .kgrid{gap:6px;grid-template-columns:40px repeat(5,minmax(0,1fr))}
+    .kgrid.yoon{grid-template-columns:40px repeat(3,minmax(0,1fr))}
+    .kcell{min-height:64px;border-radius:10px}
+    .kcell .h{font-size:25px}
+    .kcell .k{font-size:11.5px}
+    .rlab{font-size:11px;border-radius:8px}
+    .fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .fcard{padding:8px 10px 7px}
+    .fcard .fv{font-size:18px}
+    .vbox{padding:14px 13px 12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker"><i></i>JAPANESE · 仮名と動詞</div>
+    <h1>日语假名 + 动词变形速查</h1>
+    <p>五十音、浊音、拗音对照表；动词 12 种变形的交互推导与规则总表。纯本地离线，点格子或卡片即可复制。</p>
+  </header>
+
+  <div class="tabbar" role="tablist">
+    <button class="tab on" data-pane="pane-kana">五十音图 <small>KANA</small></button>
+    <button class="tab" data-pane="pane-verb">动词变形 <small>VERB</small></button>
+  </div>
+
+  <!-- ==================== 五十音 ==================== -->
+  <section class="pane on" id="pane-kana">
+    <div class="bar">
+      <div class="chips" id="kanaKind">
+        <button class="chip on" data-kind="seion">清音</button>
+        <button class="chip" data-kind="dakuon">浊音 · 半浊音</button>
+        <button class="chip" data-kind="yoon">拗音</button>
+      </div>
+      <div class="seg" id="kanaMode">
+        <button class="on" data-mode="both">平假 + 片假</button>
+        <button data-mode="h">只看平假名</button>
+        <button data-mode="k">只看片假名</button>
+      </div>
+    </div>
+
+    <div class="hint" id="kanaHint"></div>
+    <div id="kanaWrap"></div>
+  </section>
+
+  <!-- ==================== 动词变形 ==================== -->
+  <section class="pane" id="pane-verb">
+    <div class="vbox">
+      <div class="vrow">
+        <span class="vlab">辞书形</span>
+        <input id="verb" placeholder="输入辞书形，如 書く / 食べる / する" autocomplete="off" spellcheck="false">
+        <div class="typepills" id="typePills">
+          <button class="tp on auto" data-type="auto">自动识别</button>
+          <button class="tp" data-type="godan">五段</button>
+          <button class="tp" data-type="ichidan">一段</button>
+          <button class="tp" data-type="suru">サ变</button>
+          <button class="tp" data-type="kuru">カ变</button>
+        </div>
+      </div>
+      <div class="detline" id="detline">动词的辞书形（原形）都以「う段」假名结尾：う・く・ぐ・す・つ・ぬ・ぶ・む・る。</div>
+      <div class="exs" id="exs"></div>
+    </div>
+
+    <div id="verbOut"></div>
+
+    <div class="rhead"><i></i>变形规则总表 <small>以 12 种形式横向对照</small></div>
+    <div class="rscroll">
+      <table class="rt" id="ruleTable"></table>
+    </div>
+
+    <div class="rhead"><i></i>て形 / た形 音便口诀 <small>五段动词的重点</small></div>
+    <div class="cheat">
+      <div class="cc"><b>う · つ · る → って</b><p>買う→買<span class="jp">って</span>、待つ→待<span class="jp">って</span>、帰る→帰<span class="jp">って</span>（た形把 て 换 た）</p></div>
+      <div class="cc"><b>む · ぶ · ぬ → んで</b><p>飲む→飲<span class="jp">んで</span>、遊ぶ→遊<span class="jp">んで</span>、死ぬ→死<span class="jp">んで</span></p></div>
+      <div class="cc"><b>く / ぐ → いて / いで</b><p>書く→書<span class="jp">いて</span>、泳ぐ→泳<span class="jp">いで</span></p></div>
+      <div class="cc"><b>す → して</b><p>話す→話<span class="jp">して</span>；<span style="color:var(--vermilion)">例外：行く→行って</span></p></div>
+    </div>
+
+    <div class="rhead"><i></i>怎么判断动词类型 <small>快速三问</small></div>
+    <div class="cheat">
+      <div class="cc"><b>① 不是 る 结尾 → 五段</b><p>書く・飲む・買う・待つ・話す… 词尾在 う 段。</p></div>
+      <div class="cc"><b>② る 结尾、前一字是 い / え 段 → 一段</b><p>食べる（べ）・見る（み）・起きる（き）；例外 帰る・入る・走る・切る・知る 是五段。</p></div>
+      <div class="cc"><b>③ する / 来る → 第三类</b><p>不规则，单独背；「勉強する」这类复合词按 する 变。</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>词形按现代日语学校语法（五段 / 一段 / 不规则）整理 · 罗马音用平文式</span>
+    <span>离线可用 · 数据不出本机 · <code>日语假名与动词变形速查.html</code></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ================= 小工具 ================= */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1500);
+  }
+  function copyText(text, msg){
+    function done(){ toast(msg || ('已复制 ' + text)); }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); done(); }catch(e){ toast('复制失败，请手动选择'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+
+  /* ================= 假名数据 ================= */
+  // [平假名, 片假名, 罗马音]
+  var SEION = [
+    ['あ行', ['あ','ア','a'], ['い','イ','i'], ['う','ウ','u'], ['え','エ','e'], ['お','オ','o']],
+    ['か行', ['か','カ','ka'], ['き','キ','ki'], ['く','ク','ku'], ['け','ケ','ke'], ['こ','コ','ko']],
+    ['さ行', ['さ','サ','sa'], ['し','シ','shi'], ['す','ス','su'], ['せ','セ','se'], ['そ','ソ','so']],
+    ['た行', ['た','タ','ta'], ['ち','チ','chi'], ['つ','ツ','tsu'], ['て','テ','te'], ['と','ト','to']],
+    ['な行', ['な','ナ','na'], ['に','ニ','ni'], ['ぬ','ヌ','nu'], ['ね','ネ','ne'], ['の','ノ','no']],
+    ['は行', ['は','ハ','ha'], ['ひ','ヒ','hi'], ['ふ','フ','fu'], ['へ','ヘ','he'], ['ほ','ホ','ho']],
+    ['ま行', ['ま','マ','ma'], ['み','ミ','mi'], ['む','ム','mu'], ['め','メ','me'], ['も','モ','mo']],
+    ['や行', ['や','ヤ','ya'], null, ['ゆ','ユ','yu'], null, ['よ','ヨ','yo']],
+    ['ら行', ['ら','ラ','ra'], ['り','リ','ri'], ['る','ル','ru'], ['れ','レ','re'], ['ろ','ロ','ro']],
+    ['わ行', ['わ','ワ','wa'], null, null, null, ['を','ヲ','o']]
+  ];
+
+  var DAKUON = [
+    ['が行', ['が','ガ','ga'], ['ぎ','ギ','gi'], ['ぐ','グ','gu'], ['げ','ゲ','ge'], ['ご','ゴ','go']],
+    ['ざ行', ['ざ','ザ','za'], ['じ','ジ','ji'], ['ず','ズ','zu'], ['ぜ','ゼ','ze'], ['ぞ','ゾ','zo']],
+    ['だ行', ['だ','ダ','da'], ['ぢ','ヂ','ji'], ['づ','ヅ','zu'], ['で','デ','de'], ['ど','ド','do']],
+    ['ば行', ['ば','バ','ba'], ['び','ビ','bi'], ['ぶ','ブ','bu'], ['べ','ベ','be'], ['ぼ','ボ','bo']],
+    ['ぱ行', ['ぱ','パ','pa'], ['ぴ','ピ','pi'], ['ぷ','プ','pu'], ['ぺ','ペ','pe'], ['ぽ','ポ','po']]
+  ];
+
+  var YOON = [
+    ['き', ['きゃ','キャ','kya'], ['きゅ','キュ','kyu'], ['きょ','キョ','kyo']],
+    ['し', ['しゃ','シャ','sha'], ['しゅ','シュ','shu'], ['しょ','ショ','sho']],
+    ['ち', ['ちゃ','チャ','cha'], ['ちゅ','チュ','chu'], ['ちょ','チョ','cho']],
+    ['に', ['にゃ','ニャ','nya'], ['にゅ','ニュ','nyu'], ['にょ','ニョ','nyo']],
+    ['ひ', ['ひゃ','ヒャ','hya'], ['ひゅ','ヒュ','hyu'], ['ひょ','ヒョ','hyo']],
+    ['み', ['みゃ','ミャ','mya'], ['みゅ','ミュ','myu'], ['みょ','ミョ','myo']],
+    ['り', ['りゃ','リャ','rya'], ['りゅ','リュ','ryu'], ['りょ','リョ','ryo']],
+    ['ぎ', ['ぎゃ','ギャ','gya'], ['ぎゅ','ギュ','gyu'], ['ぎょ','ギョ','gyo']],
+    ['じ', ['じゃ','ジャ','ja'], ['じゅ','ジュ','ju'], ['じょ','ジョ','jo']],
+    ['び', ['びゃ','ビャ','bya'], ['びゅ','ビュ','byu'], ['びょ','ビョ','byo']],
+    ['ぴ', ['ぴゃ','ピャ','pya'], ['ぴゅ','ピュ','pyu'], ['ぴょ','ピョ','pyo']]
+  ];
+
+  var kanaKind = 'seion', kanaMode = 'both';
+
+  function cellHTML(c){
+    if (!c) return '<div class="kcell empty"></div>';
+    return '<button type="button" class="kcell" data-copy="' + c[0] + ' ' + c[1] + '" aria-label="' + c[0] + ' ' + c[2] + '">' +
+      '<span class="h">' + c[0] + '</span><span class="k">' + c[1] + '</span><span class="r">' + c[2] + '</span></button>';
+  }
+
+  function renderKana(){
+    var wrap = $('kanaWrap');
+    var html = '';
+    if (kanaKind === 'yoon'){
+      html += '<div class="kgrid yoon mode-' + kanaMode + '"><div></div><div class="hcell">ya · ゃ</div><div class="hcell">yu · ゅ</div><div class="hcell">yo · ょ</div>';
+      YOON.forEach(function(r){
+        html += '<div class="rlab">' + r[0] + '</div>' + cellHTML(r[1]) + cellHTML(r[2]) + cellHTML(r[3]);
+      });
+      html += '</div>';
+      $('kanaHint').textContent = '拗音：い段假名 + 小写的 ゃ / ゅ / ょ，拼成一个音节（如 き + ゃ = kya）。点击复制。';
+    } else {
+      var rows = kanaKind === 'seion' ? SEION : DAKUON;
+      html += '<div class="kgrid mode-' + kanaMode + '"><div></div>' +
+        ['a','i','u','e','o'].map(function(x){ return '<div class="hcell">' + x + '</div>'; }).join('');
+      rows.forEach(function(r){
+        html += '<div class="rlab">' + r[0] + '</div>' + cellHTML(r[1]) + cellHTML(r[2]) + cellHTML(r[3]) + cellHTML(r[4]) + cellHTML(r[5]);
+      });
+      html += '</div>';
+      if (kanaKind === 'seion'){
+        html += '<div class="nbox" data-copy="ん ン" role="button" tabindex="0">' +
+          '<span class="nb-h">ん</span><span class="nb-k">ン</span><span class="nb-r">n</span>' +
+          '<em>拨音 · 不能单独成行，跟在别的假名后面</em></div>';
+      }
+      $('kanaHint').textContent = kanaKind === 'seion'
+        ? '清音（五十音）：每行一个字音，每列一个元音 a · i · u · e · o。点击格子复制。'
+        : '浊音在清音右上加两点（が・ざ・だ・ば），半浊音加小圈（ぱ）。点击格子复制。';
+    }
+    wrap.innerHTML = html;
+  }
+
+  $('kanaKind').addEventListener('click', function(ev){
+    var b = ev.target.closest('.chip'); if (!b) return;
+    Array.prototype.forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c === b); });
+    kanaKind = b.dataset.kind;
+    renderKana();
+  });
+  $('kanaMode').addEventListener('click', function(ev){
+    var b = ev.target.closest('button'); if (!b) return;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function(c){ c.classList.toggle('on', c === b); });
+    kanaMode = b.dataset.mode;
+    renderKana();
+  });
+  $('kanaWrap').addEventListener('click', function(ev){
+    var el = ev.target.closest('[data-copy]'); if (!el) return;
+    copyText(el.dataset.copy, '已复制 ' + el.dataset.copy);
+  });
+
+  /* ================= 动词变形 ================= */
+  /* CONJ_START */
+  var GODAN = {
+    'う': {i:'い', a:'わ', e:'え', o:'お', te:'って', ta:'った'},
+    'く': {i:'き', a:'か', e:'け', o:'こ', te:'いて', ta:'いた'},
+    'ぐ': {i:'ぎ', a:'が', e:'げ', o:'ご', te:'いで', ta:'いだ'},
+    'す': {i:'し', a:'さ', e:'せ', o:'そ', te:'して', ta:'した'},
+    'つ': {i:'ち', a:'た', e:'て', o:'と', te:'って', ta:'った'},
+    'ぬ': {i:'に', a:'な', e:'ね', o:'の', te:'んで', ta:'んだ'},
+    'ぶ': {i:'び', a:'ば', e:'べ', o:'ぼ', te:'んで', ta:'んだ'},
+    'む': {i:'み', a:'ま', e:'め', o:'も', te:'んで', ta:'んだ'},
+    'る': {i:'り', a:'ら', e:'れ', o:'ろ', te:'って', ta:'った'}
+  };
+
+  // 以 る 结尾但属于五段的高频词（前一字是 い/え 段）
+  var GODAN_RU_EXC = ['帰る','入る','走る','切る','知る','要る','限る','握る','蹴る','滑る','喋る','減る','参る','混じる','焦る','返る',
+    'いらっしゃる','おっしゃる','なさる','くださる','ござる','下さる','仰る','成さる','入る','却って'];
+
+  var I_ROW = 'いきしちにひみりぎじびぴ';
+  var E_ROW = 'えけせてねへめれげぜでべぺ';
+  // る 前是汉字（读不到前一个假名）时，默认是五段；下面这几个是常见的一段
+  var ICHIDAN_KANJI = ['見る','着る','寝る','出る','居る','得る','経る','煮る','似る','干る','射る','鋳る'];
+
+  function detectType(w){
+    if (w.length < 2) return '';
+    if (/する$/.test(w)) return 'suru';              // する / 勉強する
+    if (w === '来る' || w === 'くる') return 'kuru';
+    if (!/[うくぐすつぬぶむる]$/.test(w)) return '';
+    if (w.slice(-1) !== 'る') return 'godan';
+    if (GODAN_RU_EXC.indexOf(w) >= 0) return 'godan';
+    var prev = w.slice(-2, -1);
+    if (!/[\u3040-\u30ff]/.test(prev)){              // 前一字是汉字，读不到韵母
+      return ICHIDAN_KANJI.indexOf(w) >= 0 ? 'ichidan' : 'godan';
+    }
+    if (I_ROW.indexOf(prev) >= 0 || E_ROW.indexOf(prev) >= 0) return 'ichidan';
+    return 'godan';
+  }
+
+  function conjugate(w, type){
+    var f, s, r, t, p;
+    if (type === 'godan'){
+      r = GODAN[w.slice(-1)];
+      if (!r) return null;
+      s = w.slice(0, -1);
+      var te = s + r.te, ta = s + r.ta, nai = s + r.a + 'ない';
+      var notes = [];
+      if (w === '行く' || w === 'いく'){ te = s + 'って'; ta = s + 'った'; notes.push('行く 是例外：て形 行って、た形 行った'); }
+      if (w === 'ある' || w === '有る'){ nai = 'ない'; notes.push('ある 的否定形是 ない（不是 あらない）'); }
+      f = {dict:w, masu:s + r.i + 'ます', masuN:s + r.i + 'ません', masuP:s + r.i + 'ました', masuPN:s + r.i + 'ませんでした',
+        nai:nai, te:te, ta:ta, ba:s + r.e + 'ば', pot:s + r.e + 'る', pas:s + r.a + 'れる',
+        cau:s + r.a + 'せる', cp:s + r.a + 'せられる', imp:s + r.e, vol:s + r.o + 'う'};
+      f._notes = notes;
+      return f;
+    }
+    if (type === 'ichidan'){
+      t = w.slice(0, -1);
+      f = {dict:w, masu:t + 'ます', masuN:t + 'ません', masuP:t + 'ました', masuPN:t + 'ませんでした',
+        nai:t + 'ない', te:t + 'て', ta:t + 'た', ba:t + 'れば', pot:t + 'られる', pas:t + 'られる',
+        cau:t + 'させる', cp:t + 'させられる', imp:t + 'ろ', vol:t + 'よう'};
+      f._notes = ['一段：去掉词尾 る 再接词尾。可能形与被动形同形（口语里也有 ら抜き 的 食べれる）'];
+      return f;
+    }
+    if (type === 'suru'){
+      p = w.slice(0, -2);
+      f = {dict:w, masu:p + 'します', masuN:p + 'しません', masuP:p + 'しました', masuPN:p + 'しませんでした',
+        nai:p + 'しない', te:p + 'して', ta:p + 'した', ba:p + 'すれば',
+        pot:p + 'できる', pas:p + 'される', cau:p + 'させる', cp:p + 'させられる',
+        imp:p + 'しろ', vol:p + 'しよう'};
+      f._notes = ['する 的可能形是 できる（不是 される）；命令形也可用 しろ（せよ）'];
+      return f;
+    }
+    if (type === 'kuru'){
+      if (w === '来る'){
+        f = {dict:'来る', masu:'来ます（きます）', masuN:'来ません（きません）', masuP:'来ました（きました）', masuPN:'来ませんでした（きませんでした）',
+          nai:'来ない（こない）', te:'来て（きて）', ta:'来た（きた）', ba:'来れば（くれば）', pot:'来られる（こられる）', pas:'来られる（こられる）',
+          cau:'来させる（こさせる）', cp:'来させられる（こさせられる）', imp:'来い（こい）', vol:'来よう（こよう）'};
+        f._notes = ['来る 的读音随形式变化：来ます＝きます、来ない＝こない、来い＝こい'];
+      } else {
+        f = {dict:'くる', masu:'きます', masuN:'きません', masuP:'きました', masuPN:'きませんでした',
+          nai:'こない', te:'きて', ta:'きた', ba:'くれば', pot:'こられる', pas:'こられる',
+          cau:'こさせる', cp:'こさせられる', imp:'こい', vol:'こよう'};
+        f._notes = ['くる 按假名记：きます / こない / きて / くれば / こい'];
+      }
+      return f;
+    }
+    return null;
+  }
+  /* CONJ_END */
+
+  var TYPE_NAME = {godan:'五段动词（Ⅰ类）', ichidan:'一段动词（Ⅱ类）', suru:'サ变动词（Ⅲ类 · する）', kuru:'カ变动词（Ⅲ类 · 来る）'};
+  var EXAMPLES = ['書く','飲む','話す','待つ','死ぬ','遊ぶ','読む','買う','帰る','行く','食べる','見る','する','来る','勉強する'];
+
+  var override = 'auto';
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function renderVerb(){
+    var inp = $('verb');
+    var w = inp.value.trim();
+    var out = $('verbOut');
+    var dl = $('detline');
+
+    if (!w){
+      dl.innerHTML = '动词的辞书形（原形）都以「う段」假名结尾：う・く・ぐ・す・つ・ぬ・ぶ・む・る。';
+      out.innerHTML = '<div class="vempty">在上面输入辞书形（原形），或点一个常用动词，就会列出 12 种变形。</div>';
+      return;
+    }
+
+    var auto = detectType(w);
+    var type = override === 'auto' ? auto : override;
+
+    if (!type){
+      dl.innerHTML = '<span class="warn">看不出类型：</span>请确认输入的是以假名结尾的辞书形（原形），如 書く、食べる、する、来る。';
+      out.innerHTML = '';
+      return;
+    }
+    if (override !== 'auto' && auto && auto !== override){
+      dl.innerHTML = '当前手动指定为 <b>' + TYPE_NAME[override] + '</b>；自动判断原本是 <b>' + TYPE_NAME[auto] + '</b>。';
+    } else if (override !== 'auto' && !auto){
+      dl.innerHTML = '当前手动指定为 <b>' + TYPE_NAME[override] + '</b>。';
+    } else {
+      dl.innerHTML = '自动识别：<b>' + TYPE_NAME[auto] + '</b>' + (auto === 'godan' ? '（词尾在 う 段）' : auto === 'ichidan' ? '（る 前是 い / え 段）' : '');
+    }
+
+    var f = conjugate(w, type);
+    if (!f){
+      dl.innerHTML = '<span class="warn">这个词按「' + TYPE_NAME[type] + '」变不了：</span>请确认辞书形写法，或点上面的类型按钮纠正。';
+      out.innerHTML = '';
+      return;
+    }
+
+    var cards = [
+      ['辞书形', '原形', f.dict, ''],
+      ['ます形', '礼貌体', f.masu, '否定 ' + f.masuN + ' · 过去 ' + f.masuP],
+      ['ない形', '否定', f.nai, ''],
+      ['て形', '接续 · 请求', f.te, ''],
+      ['た形', '过去 · 完成', f.ta, ''],
+      ['ば形', '假定', f.ba, ''],
+      ['可能形', '能 · 会', f.pot, ''],
+      ['被动形', '被…', f.pas, ''],
+      ['使役形', '让…做', f.cau, ''],
+      ['使役被动形', '被迫…', f.cp, ''],
+      ['命令形', '命令', f.imp, ''],
+      ['意志形', '…吧 · 打算', f.vol, '']
+    ];
+
+    var html = '<div class="fgrid">';
+    cards.forEach(function(c){
+      html += '<div class="fcard" data-copy="' + esc(c[2]) + '" title="点击复制">' +
+        '<div class="fk">' + c[0] + '<span>' + c[1] + '</span></div>' +
+        '<div class="fv">' + esc(c[2]) + '</div>' +
+        (c[3] ? '<div class="fs">' + esc(c[3]) + '</div>' : '') +
+      '</div>';
+    });
+    html += '</div>';
+
+    if (f._notes && f._notes.length){
+      html += '<div class="vnote"><b>注意：</b>' + f._notes.map(esc).join('；') + '</div>';
+    }
+    out.innerHTML = html;
+  }
+
+  $('verb').addEventListener('input', function(){
+    // 手动输入时回到自动识别
+    if (override !== 'auto'){
+      override = 'auto';
+      Array.prototype.forEach.call($('typePills').children, function(b){ b.classList.toggle('on', b.dataset.type === 'auto'); b.classList.toggle('auto', b.dataset.type === 'auto'); });
+    }
+    renderVerb();
+  });
+
+  $('typePills').addEventListener('click', function(ev){
+    var b = ev.target.closest('.tp'); if (!b) return;
+    override = b.dataset.type;
+    Array.prototype.forEach.call(this.children, function(c){
+      c.classList.toggle('on', c === b);
+      c.classList.toggle('auto', c === b && override === 'auto');
+    });
+    renderVerb();
+  });
+
+  $('exs').innerHTML = EXAMPLES.map(function(x){
+    return '<button type="button" class="ex">' + x + '</button>';
+  }).join('');
+
+  $('exs').addEventListener('click', function(ev){
+    var b = ev.target.closest('.ex'); if (!b) return;
+    $('verb').value = b.textContent;
+    override = 'auto';
+    Array.prototype.forEach.call($('typePills').children, function(c){
+      c.classList.toggle('on', c.dataset.type === 'auto');
+      c.classList.toggle('auto', c.dataset.type === 'auto');
+    });
+    renderVerb();
+  });
+
+  $('verbOut').addEventListener('click', function(ev){
+    var el = ev.target.closest('[data-copy]'); if (!el) return;
+    copyText(el.dataset.copy, '已复制 ' + el.dataset.copy);
+  });
+
+  /* ---- 规则总表 ---- */
+  var RULE_ROWS = [
+    {kind:'五段', w:'う', ex:'買う',   masu:'買います',  nai:'買わない',  te:'買って',  ta:'買った',  ba:'買えば',  pot:'買える',    pas:'買われる',   cau:'買わせる',   cp:'買わせられる',   imp:'買え',  vol:'買おう'},
+    {kind:'五段', w:'く', ex:'書く',   masu:'書きます',  nai:'書かない',  te:'書いて',  ta:'書いた',  ba:'書けば',  pot:'書ける',    pas:'書かれる',   cau:'書かせる',   cp:'書かせられる',   imp:'書け',  vol:'書こう'},
+    {kind:'五段', w:'ぐ', ex:'泳ぐ',   masu:'泳ぎます',  nai:'泳がない',  te:'泳いで',  ta:'泳いだ',  ba:'泳げば',  pot:'泳げる',    pas:'泳がれる',   cau:'泳がせる',   cp:'泳がせられる',   imp:'泳げ',  vol:'泳ごう'},
+    {kind:'五段', w:'す', ex:'話す',   masu:'話します',  nai:'話さない',  te:'話して',  ta:'話した',  ba:'話せば',  pot:'話せる',    pas:'話される',   cau:'話させる',   cp:'話させられる',   imp:'話せ',  vol:'話そう'},
+    {kind:'五段', w:'つ', ex:'待つ',   masu:'待ちます',  nai:'待たない',  te:'待って',  ta:'待った',  ba:'待てば',  pot:'待てる',    pas:'待たれる',   cau:'待たせる',   cp:'待たせられる',   imp:'待て',  vol:'待とう'},
+    {kind:'五段', w:'ぬ', ex:'死ぬ',   masu:'死にます',  nai:'死なない',  te:'死んで',  ta:'死んだ',  ba:'死ねば',  pot:'死ねる',    pas:'死なれる',   cau:'死なせる',   cp:'死なせられる',   imp:'死ね',  vol:'死のう'},
+    {kind:'五段', w:'ぶ', ex:'遊ぶ',   masu:'遊びます',  nai:'遊ばない',  te:'遊んで',  ta:'遊んだ',  ba:'遊べば',  pot:'遊べる',    pas:'遊ばれる',   cau:'遊ばせる',   cp:'遊ばせられる',   imp:'遊べ',  vol:'遊ぼう'},
+    {kind:'五段', w:'む', ex:'飲む',   masu:'飲みます',  nai:'飲まない',  te:'飲んで',  ta:'飲んだ',  ba:'飲めば',  pot:'飲める',    pas:'飲まれる',   cau:'飲ませる',   cp:'飲ませられる',   imp:'飲め',  vol:'飲もう'},
+    {kind:'五段', w:'る', ex:'帰る',   masu:'帰ります',  nai:'帰らない',  te:'帰って',  ta:'帰った',  ba:'帰れば',  pot:'帰れる',    pas:'帰られる',   cau:'帰らせる',   cp:'帰らせられる',   imp:'帰れ',  vol:'帰ろう'},
+    {kind:'一段', w:'—',  ex:'食べる', masu:'食べます',  nai:'食べない',  te:'食べて',  ta:'食べた',  ba:'食べれば', pot:'食べられる', pas:'食べられる', cau:'食べさせる', cp:'食べさせられる', imp:'食べろ', vol:'食べよう'},
+    {kind:'サ变', w:'—',  ex:'する',   masu:'します',    nai:'しない',    te:'して',    ta:'した',    ba:'すれば',  pot:'できる',    pas:'される',     cau:'させる',     cp:'させられる',     imp:'しろ',  vol:'しよう'},
+    {kind:'カ变', w:'—',  ex:'来る',   masu:'来ます',    nai:'来ない',    te:'来て',    ta:'来た',    ba:'来れば',  pot:'来られる',  pas:'来られる',   cau:'来させる',   cp:'来させられる',   imp:'来い',  vol:'来よう'}
+  ];
+
+  (function renderRuleTable(){
+    var cols = ['ます形','ない形','て形','た形','ば形','可能形','被动形','使役形','使役被动形','命令形','意志形'];
+    var keys = ['masu','nai','te','ta','ba','pot','pas','cau','cp','imp','vol'];
+    var h = '<thead><tr><th>类别</th><th>例词（辞书形）</th>' + cols.map(function(c){ return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>';
+    RULE_ROWS.forEach(function(r, i){
+      var sep = (i > 0 && r.kind !== RULE_ROWS[i-1].kind) ? ' style="border-top:2px solid var(--line)"' : '';
+      h += '<tr' + sep + '>' +
+        '<td class="kind' + (r.kind === '一段' || r.kind === 'サ变' || r.kind === 'カ变' ? ' irr' : '') + '">' + r.kind + '</td>' +
+        '<td class="ex"><span class="jp">' + r.ex + '</span></td>' +
+        keys.map(function(k){ return '<td><span class="jp">' + r[k] + '</span></td>'; }).join('') +
+      '</tr>';
+    });
+    h += '</tbody>';
+    $('ruleTable').innerHTML = h;
+  })();
+
+  /* ================= 标签页切换 ================= */
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('on', x === t); });
+      document.querySelectorAll('.pane').forEach(function(p){ p.classList.toggle('on', p.id === t.dataset.pane); });
+    });
+  });
+
+  renderKana();
+  renderVerb();
+})();
+</script>
+</body>
+</html>
