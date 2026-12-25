@@ -424,13 +424,6 @@
   </url>
   
   <url>
-    <loc>https://xuchunlei.top/tags/%E6%97%A0%E6%9C%8D%E5%8A%A1%E5%99%A8%EF%BC%88Serverless%EF%BC%89/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
     <loc>https://xuchunlei.top/tags/Java/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
@@ -557,7 +550,14 @@
   </url>
   
   <url>
-    <loc>https://xuchunlei.top/tags/%E6%89%B9%E5%A4%84%E7%90%86/</loc>
+    <loc>https://xuchunlei.top/tags/AI/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://xuchunlei.top/tags/%E6%99%BA%E8%83%BD%E4%BD%93/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -578,14 +578,7 @@
   </url>
   
   <url>
-    <loc>https://xuchunlei.top/tags/AI/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
-    <loc>https://xuchunlei.top/tags/%E6%99%BA%E8%83%BD%E4%BD%93/</loc>
+    <loc>https://xuchunlei.top/tags/%E6%89%B9%E5%A4%84%E7%90%86/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -620,7 +613,7 @@
   </url>
   
   <url>
-    <loc>https://xuchunlei.top/tags/Anaconda/</loc>
+    <loc>https://xuchunlei.top/tags/Jupyter/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -641,7 +634,7 @@
   </url>
   
   <url>
-    <loc>https://xuchunlei.top/tags/Jupyter/</loc>
+    <loc>https://xuchunlei.top/tags/Anaconda/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -649,6 +642,13 @@
   
   <url>
     <loc>https://xuchunlei.top/tags/NumPy/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://xuchunlei.top/tags/%E6%B8%B8%E8%AE%B0/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -670,13 +670,6 @@
   
   <url>
     <loc>https://xuchunlei.top/tags/VBA/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
-    <loc>https://xuchunlei.top/tags/%E6%B8%B8%E8%AE%B0/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -740,6 +733,13 @@
   
   <url>
     <loc>https://xuchunlei.top/tags/%E9%BB%91%E5%AE%A2/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://xuchunlei.top/tags/%E6%97%A0%E6%9C%8D%E5%8A%A1%E5%99%A8%EF%BC%88Serverless%EF%BC%89/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
