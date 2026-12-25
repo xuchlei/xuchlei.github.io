@@ -1,0 +1,409 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN" class="loading">
+<head><meta name="generator" content="Hexo 3.9.0">
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cloudflare Workers 应用：死手系统 Perimeter - 糸色望</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="google" content="notranslate">
+    <meta name="keywords" content="xuchunlei,博客,死手, 安全打卡, Cloudflare Workers, D1, KV, Server酱, Bark, Resend, 企业微信"> 
+    <meta name="description" content="一个战五渣的个人博客,忽然心血来潮想写一个死手系统，可能因为一个人住久了，加上亲人突然离世很多东西都没有交代，总会想到一些不太吉利的事：万一哪天出了点意外，家里人怎么知道？又能知道多少？这套东西借鉴了苏联的 Perime,"> 
+    <meta name="author" content="xuchl"> 
+    <link rel="alternative" href="atom.xml" title="糸色望" type="application/atom+xml"> 
+    <link rel="icon" href="/img/favicon.png"> 
+    <link rel="stylesheet" href="//fastly.jsdelivr.net/npm/gitalk@1/dist/gitalk.css">
+    <link rel="stylesheet" href="/css/diaspora.css">
+	<link rel="stylesheet" href="/intro/introjs.css">
+    <script async custom-element="amp-auto-ads" src="https://cdn.ampproject.org/v0/amp-auto-ads-0.1.js">
+    </script>
+    <script>
+        var _hmt = _hmt || [];
+        (function() {
+          var hm = document.createElement("script");
+          hm.src = "https://hm.baidu.com/hm.js?aa62861fd73e49c9dda3e2a2f5b6db5d";
+          var s = document.getElementsByTagName("script")[0]; 
+          s.parentNode.insertBefore(hm, s);
+        })();
+    </script>
+
+</head>
+</html>
+<script src="//fastly.jsdelivr.net/npm/gitalk@1/dist/gitalk.min.js"></script>
+<script src="//lib.baomitu.com/jquery/1.8.3/jquery.min.js"></script>
+<script src="/js/plugin.js"></script>
+<script src="/js/diaspora.js"></script>
+<script type="text/javascript" src="../../../../js/jquery.toTop.min.js"></script>
+<link rel="stylesheet" href="/photoswipe/photoswipe.css">
+<link rel="stylesheet" href="/photoswipe/default-skin/default-skin.css">
+<script src="/photoswipe/photoswipe.min.js"></script>
+<script src="/photoswipe/photoswipe-ui-default.min.js"></script>
+
+<!-- Root element of PhotoSwipe. Must have class pswp. -->
+<div class="pswp" tabindex="-1" role="dialog" aria-hidden="true">
+    <!-- Background of PhotoSwipe. 
+         It's a separate element as animating opacity is faster than rgba(). -->
+    <div class="pswp__bg"></div>
+    <!-- Slides wrapper with overflow:hidden. -->
+    <div class="pswp__scroll-wrap">
+        <!-- Container that holds slides. 
+            PhotoSwipe keeps only 3 of them in the DOM to save memory.
+            Don't modify these 3 pswp__item elements, data is added later on. -->
+        <div class="pswp__container">
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+        </div>
+        <!-- Default (PhotoSwipeUI_Default) interface on top of sliding area. Can be changed. -->
+        <div class="pswp__ui pswp__ui--hidden">
+            <div class="pswp__top-bar">
+                <!--  Controls are self-explanatory. Order can be changed. -->
+                <div class="pswp__counter"></div>
+                <button class="pswp__button pswp__button--close" title="Close (Esc)"></button>
+                <button class="pswp__button pswp__button--share" title="Share"></button>
+                <button class="pswp__button pswp__button--fs" title="Toggle fullscreen"></button>
+                <button class="pswp__button pswp__button--zoom" title="Zoom in/out"></button>
+                <!-- Preloader demo http://codepen.io/dimsemenov/pen/yyBWoR -->
+                <!-- element will get class pswp__preloader--active when preloader is running -->
+                <div class="pswp__preloader">
+                    <div class="pswp__preloader__icn">
+                      <div class="pswp__preloader__cut">
+                        <div class="pswp__preloader__donut"></div>
+                      </div>
+                    </div>
+                </div>
+            </div>
+            <div class="pswp__share-modal pswp__share-modal--hidden pswp__single-tap">
+                <div class="pswp__share-tooltip"></div> 
+            </div>
+            <button class="pswp__button pswp__button--arrow--left" title="Previous (arrow left)">
+            </button>
+            <button class="pswp__button pswp__button--arrow--right" title="Next (arrow right)">
+            </button>
+            <div class="pswp__caption">
+                <div class="pswp__caption__center"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<body class="loading">
+    <span id="config-title" style="display:none">糸色望</span>
+    <div id="loader"></div>
+    <div id="bg"></div>
+<div id="single">
+    <script type="text/javascript" src="../../../../intro/intro.js"></script>
+<script type="text/javascript">
+	var intro = introJs();
+	intro.setOptions({
+		steps: [
+			{
+				element: '#step1',
+				intro: "点击播放(暂停)音乐"
+			}
+		]
+	});
+	// 获取Cookie
+	function getCookie(c_name){
+		if (document.cookie.length > 0){
+			var c_start = document.cookie.indexOf(c_name + "=")
+			if (c_start != -1){
+				c_start = c_start + c_name.length + 1;
+				c_end = document.cookie.indexOf(";", c_start);
+				if (c_end == -1) c_end = document.cookie.length;
+					return unescape(document.cookie.substring(c_start, c_end));
+			}
+		}
+		return ""
+	}
+	
+	$(function($){
+		setTimeout(function(){
+			// 如果没有Cookie:introShow 进行引导
+			if (getCookie('introShow') != "true") {
+				document.cookie = "introShow=true";
+				intro.start();
+			}
+		}, 2000);
+
+		// 返回顶部
+		$('.to-top').toTop();
+	});
+</script>
+<div id="top" style="display: block;">
+    <div class="bar" style="width: 0;"></div>
+    <a class="iconfont icon-home image-icon" href="javascript:;" data-url="https://xuchunlei.top"></a>
+    <div id="step1" title="播放/暂停" class="iconfont icon-play"></div>
+    <h3 class="subtitle">Cloudflare Workers 应用：死手系统 Perimeter</h3>
+    <div class="social">
+        <div>
+            <div class="share">
+                <a title="获取二维码" class="iconfont icon-scan" href="javascript:;"></a>
+            </div>
+            <div id="qr"></div>
+        </div>
+    </div>
+    <div class="scrollbar"></div>
+</div>
+
+    <div class="section">
+        <div class="article">
+    <div class='main'>
+        <h1 class="title">Cloudflare Workers 应用：死手系统 Perimeter</h1>
+        <div class="stuff">
+            <span>十二月 25, 2026</span>
+            <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+            <span>阅读量<span style="display:unset;" id="busuanzi_value_page_pv"></span></span>
+            
+  <ul class="post-tags-list"><li class="post-tags-list-item"><a class="post-tags-list-link" href="/tags/Cloudflard/">Cloudflard</a></li><li class="post-tags-list-item"><a class="post-tags-list-link" href="/tags/无服务器（Serverless）/">无服务器（Serverless）</a></li></ul>
+
+
+        </div>
+        <div class="content markdown">
+            <p><em>忽然心血来潮想写一个死手系统，可能因为一个人住久了，加上亲人突然离世很多东西都没有交代，总会想到一些不太吉利的事：万一哪天出了点意外，家里人怎么知道？又能知道多少？<br>这套东西借鉴了苏联的 Perimeter，中文就叫「死手」吧，其实更贴切的说法是《死亡笔记》里 L 留下的后手。这套东西的思路、代码和博客初稿都是大肥鱼写的，我出主意、改细节。核心玩法很简单——<strong>定期打卡</strong>。每天（或者每隔几天）点一下「我还在 · 打卡」；如果超过设定时间没点，系统就按顺序做三件事：先提醒我本人，再通知我提前填好的亲友，最后把一段留给亲友的留言转交出去。它现在跑在 Cloudflare Workers 上，代码就一个 <code>index.js</code>，免费账号够用，部署靠粘贴。</em></p>
+<h3 id="它长什么样"><a href="#它长什么样" class="headerlink" title="它长什么样"></a>它长什么样</h3><p><img src="/img/20261225/1.png" alt><br>页面很简单：一个大大的「我还在 · 打卡」按钮，旁边是倒计时，下面分「参数设置」「通知方式」「通知记录」「事件时间线」几块。</p>
+<p>「参数设置」里只有三个数：</p>
+<ul>
+<li><strong>静默阈值</strong>：多久没打卡算失联，默认 7 天，最小 0.5 小时；</li>
+<li><strong>提前提醒本人</strong>：到期前多久先给我自己发一条提醒，必须小于静默阈值，默认 24 小时；</li>
+<li><strong>宽限期</strong>：通知亲友之后，再等多久把留言交出去，默认 24 小时。</li>
+</ul>
+<p>「通知方式」里可以给三个阶段各自勾选通道：第 1 级（提醒本人）能勾 Server酱、Bark、邮件、企微群机器人……；第 2、3 级（通知亲友、转交留言）能勾亲友的 Server酱、亲友的 Bark、邮件。没配对应变量的通道会灰掉，选不了。</p>
+<p>我把「云端配置」做成只读的，页面上能看到 Worker 名称、当前可用的推送方式、发件人、Cron 表达式。看一眼就知道后台配得对不对。</p>
+<h3 id="三级提醒是怎么走的"><a href="#三级提醒是怎么走的" class="headerlink" title="三级提醒是怎么走的"></a>三级提醒是怎么走的</h3><ol>
+<li><strong>到期前 N 小时</strong> → 第 1 级：提醒本人。走 Server酱 / Bark / 邮件这些自己的通道；</li>
+<li><strong>超过静默阈值</strong> → 第 2 级：通知亲友。走亲友的通道；一个亲友通道都没配，就退回发给我自己，正文里注明「没配置亲友通道」；</li>
+<li><strong>再超过宽限期</strong> → 第 3 级：把留言转交亲友。</li>
+</ol>
+<p>每一级发什么、发给谁，在页面上都有测试按钮——标题会带【测试】，正文注明不是真实触发，也不会改阶段和通知记录，点一下就知道通道通没通。</p>
+<h3 id="用了哪些技术"><a href="#用了哪些技术" class="headerlink" title="用了哪些技术"></a>用了哪些技术</h3><p>可以完全免费部署，或者购买一个域名，我这里使用了域名。</p>
+<h4 id="运行平台：Cloudflare-Workers"><a href="#运行平台：Cloudflare-Workers" class="headerlink" title="运行平台：Cloudflare Workers"></a>运行平台：Cloudflare Workers</h4><p>Cloudflare 提供的无服务器（Serverless）代码运行平台，基于 V8 Isolates（Chrome 引擎的隔离机制），能做到毫秒级冷启动；代码部署到全球 300+ 个数据中心，延迟和性能都不错。</p>
+<p>选它的原因很实际：不用买服务器、不用续费；机器关机了它也得活着；最好只有一个文件，换台电脑也能重新部署。免费额度日常也够用（每天 10 万次请求）。</p>
+<h4 id="存储：D1-KV"><a href="#存储：D1-KV" class="headerlink" title="存储：D1 + KV"></a>存储：D1 + KV</h4><ul>
+<li><strong>D1</strong>：Cloudflare 的 SQL 数据库，存<strong>打卡状态</strong>（最后一次打卡时间、当前提醒阶段、待补发通道）。选它是因为它是单点强一致——打卡和定时任务同时发生也不会打架（KV 是最终一致，跨节点同步有延迟，临界点可能误发）。控制台左侧「Storage &amp; Databases」→「D1 SQLite Database」→「Create Database」建立数据库（数据存放位置保持默认的 Standard 即可）；再在 Worker 里「Settings」→「Bindings」→「Add bindings」→「D1 database」，变量名填 <code>DB</code>。</li>
+<li><strong>KV</strong>：Cloudflare 的无服务器键值存储，存<strong>配置、通知记录、事件日志、心跳</strong>这些不急的数据。控制台左侧「Storage &amp; Databases」→「Workers KV」→「Create a KV namespace」建命名空间（数据存放位置保持默认的 Standard 即可）；再在 Worker 里「Settings」→「Bindings」→「Add bindings」→「KV namespace」，变量名填 <code>KV</code>，必须和代码里的 <code>env.KV</code> 完全一致。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>资源</th>
+<th>用来干嘛</th>
+<th>绑定名</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Workers</td>
+<td>跑代码、出页面</td>
+<td>—</td>
+</tr>
+<tr>
+<td>D1</td>
+<td>存打卡状态</td>
+<td><code>DB</code></td>
+</tr>
+<tr>
+<td>KV</td>
+<td>存配置、通知记录、日志、心跳</td>
+<td><code>KV</code></td>
+</tr>
+<tr>
+<td>Cron Triggers</td>
+<td>每 10 分钟检查一次要不要提醒</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Send Email（可选）</td>
+<td>用 Cloudflare 发邮件</td>
+<td><code>EMAIL</code></td>
+</tr>
+</tbody></table>
+<h4 id="定时：Cron-Triggers"><a href="#定时：Cron-Triggers" class="headerlink" title="定时：Cron Triggers"></a>定时：Cron Triggers</h4><p>在 Worker 的「Settings」→「Trigger Events」→「Cron Triggers」里 Add，填 <code>*/10 * * * *</code>（分 时 日 月 周，即每 10 分钟一次）。<strong>不配这个就不会自动提醒。</strong> 代码里只读 <code>controller.cron</code>，把实际表达式和最近触发时间写到 KV，页面上只读展示。</p>
+<h4 id="推送通道"><a href="#推送通道" class="headerlink" title="推送通道"></a>推送通道</h4><p>配了哪个走哪个，配了多个就都发一遍（至少一个成功即算成功，页面会显示哪些成功、哪些失败）。</p>
+<p>已经接进代码、页面上能勾的：</p>
+<table>
+<thead>
+<tr>
+<th>通道</th>
+<th>免费额度</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Server酱（微信）</td>
+<td>免费版 5 条/天</td>
+<td>接入最省事，微信扫码拿 SendKey</td>
+</tr>
+<tr>
+<td>Bark（iPhone）</td>
+<td>免费、不限条数</td>
+<td>iOS 原生推送，即时；多个设备用英文逗号分隔</td>
+</tr>
+<tr>
+<td>Cloudflare 邮件</td>
+<td>免费版只能发已验证收件地址</td>
+<td>收件人要先验证，不占额度</td>
+</tr>
+<tr>
+<td>Resend 邮件</td>
+<td>100 封/天、3000 封/月</td>
+<td>需要验证域名</td>
+</tr>
+<tr>
+<td>亲友 Server酱 / 亲友 Bark</td>
+<td>同上，用亲友自己账号的额度</td>
+<td>第 2、3 级通知亲友用</td>
+</tr>
+<tr>
+<td>企业微信群机器人</td>
+<td>免费，约 20 条/分钟</td>
+<td>仅本企业内部群，只能发文本</td>
+</tr>
+<tr>
+<td>企业微信自建应用</td>
+<td>免费，但门槛高</td>
+<td>出口 IP 不固定，卡在「企业可信 IP」</td>
+</tr>
+</tbody></table>
+<p>调研过、但没接的（列出来给想自己改的人参考）：</p>
+<table>
+<thead>
+<tr>
+<th>通道</th>
+<th>情况</th>
+<th>为什么没接</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>短信（阿里云 / 腾讯云）</td>
+<td>付费，通知短信约 0.045 元/条起</td>
+<td>送达最稳，不看网络不装 App；但要实名、申请签名和模板还要走运营商报备，全流程约 10～15 个工作日，按条计费，还得维护 AccessKey 和签名，对一个「没事几乎不发」的小工具太重</td>
+</tr>
+<tr>
+<td>Telegram</td>
+<td>免费、即时</td>
+<td>国内网络直连不上 <code>api.telegram.org</code>，手机端也得挂代理才能收到，门槛比 Bark / 微信高得多</td>
+</tr>
+<tr>
+<td>钉钉群机器人</td>
+<td>免费，每机器人每分钟最多 20 条，超了就限流 10 分钟</td>
+<td>和企微群机器人几乎一个套路，只是我平时不用钉钉；安全设置要配加签或关键词</td>
+</tr>
+<tr>
+<td>飞书群机器人</td>
+<td>免费，有频率限制</td>
+<td>Webhook 消息类型更丰富（能发卡片），同样要加签；同上，没有合适的群落脚</td>
+</tr>
+<tr>
+<td>PushPlus（推送加）</td>
+<td>免费版有每日条数上限</td>
+<td>也是微信推送，和 Server酱 重复，额度上也没优势</td>
+</tr>
+<tr>
+<td>微信服务号模板消息</td>
+<td>需认证服务号（300 元/年）</td>
+<td>个人办不了，为这个去注册公司不值</td>
+</tr>
+</tbody></table>
+<h3 id="推送通道怎么配"><a href="#推送通道怎么配" class="headerlink" title="推送通道怎么配"></a>推送通道怎么配</h3><h4 id="Server酱"><a href="#Server酱" class="headerlink" title="Server酱"></a>Server酱</h4><p>接入最省事。打开 sct.ftqq.com 微信扫码登录拿 SendKey。在 Worker 里加变量 <code>SERVERCHAN_SENDKEY</code>（类型选 Secret）。要通知亲人的话，让亲人用他自己的微信也扫码注册一个，再加一个 <code>FAMILY_SERVERCHAN_SENDKEY</code>（Secret）。</p>
+<h4 id="Bark（iPhone）"><a href="#Bark（iPhone）" class="headerlink" title="Bark（iPhone）"></a>Bark（iPhone）</h4><p>App Store 装 Bark，首页会显示一条推送地址 <code>https://api.day.app/xxxxx/</code>，最后那段就是 key，在 Worker 里填进变量 <code>BARK_KEY</code>。多台设备用英文逗号分隔。亲友侧同理填 <code>FAMILY_BARK_KEY</code>。</p>
+<h4 id="Cloudflare-Email-Service"><a href="#Cloudflare-Email-Service" class="headerlink" title="Cloudflare Email Service"></a>Cloudflare Email Service</h4><p>免费，但<strong>收件人要先验证</strong>：在 Email Routing → Destination Addresses 里添加邮箱并点验证邮件。然后在 Worker 里绑定 Send Email（变量名 <code>EMAIL</code>），加 <code>MAIL_FROM</code> 和 <code>MAIL_TO</code> 两个变量。</p>
+<h4 id="Resend"><a href="#Resend" class="headerlink" title="Resend"></a>Resend</h4><p>免费额度每天 100 封、每月 3000 封。步骤和踩到的坑：</p>
+<ol>
+<li>注册。国内访问不太稳定，我填邮箱没收到验证码，GitHub 登录还经常 404，不知道最后怎么进去的，反正登录上了；</li>
+<li>加域名。控制台左侧「Domains」→「Add Domain」，填你的域名。建议直接用发信子域，比如 <code>alert.你的域名</code>（不和主域其他邮件混）。Region 选离收件人近的（应该默认就是最近的点）；</li>
+<li>配 DNS。进到域名里点「Auto configure」，会自动同步到 Cloudflare DNS，状态变成 verified；</li>
+<li>建 API Key。「API Keys」→「Create API Key」，Name 随便，Permission 选 Sending access（只发信，最小权限），Domain 选刚验证的那个域（或 All domains）。<strong>创建后立刻复制 <code>re_</code> 开头的 key——只显示这一次，关掉就看不到了</strong>；</li>
+<li>在 Worker 里加 <code>RESEND_API_KEY</code>（Secret）、<code>RESEND_MAIL_FROM</code>（域名必须和 Resend 里验证的域完全一致）。</li>
+</ol>
+<h4 id="企业微信群消息推送"><a href="#企业微信群消息推送" class="headerlink" title="企业微信群消息推送"></a>企业微信群消息推送</h4><p>免费，限制约每分钟 20 条。企业微信注册门槛不高，个人就能办，不用营业执照，只有高级功能才需要认证：官网注册，企业名称自己起，行业和规模随便填，填姓名、手机号，微信扫码验证；下载企业微信客户端用手机号登录。</p>
+<ul>
+<li>想自己建个群的话，至少要三个成员才能建，而且只能是内部群、客户群不行——也就是说除了自己还得拉两个人进企业（管理后台「通讯录」→「组织架构」→「微信邀请」打开二维码，微信扫码最快）。只是推给自己不推荐这条路；</li>
+<li>默认的企业微信群里可以直接添加「消息推送」，一个人就够，添加后所有群成员都能收到。添加后复制 Webhook 地址，填进 Worker 变量 <code>WECOM_WEBHOOK</code>（Secret）。</li>
+</ul>
+<h4 id="企业微信自建应用（未通）"><a href="#企业微信自建应用（未通）" class="headerlink" title="企业微信自建应用（未通）"></a>企业微信自建应用（未通）</h4><p>这个实装了，最后没通，原因是「企业可信 IP」根本没法设：设置它的前置条件是<strong>可信域名</strong>——域名主体要和当前企业主体相同或有关联、要有备案、还要做域名归属认证；另一条路是配置接收消息服务器 URL，需要公网地址 + 验证 token/AES。就算域名这关过了，Cloudflare Worker 的出口 IP 是共享且随时变化的，没有固定 IP 可填，实际调用通常直接报 <code>60020</code>。</p>
+<p>当时的流程大致是：企业微信管理后台「应用管理」→「创建应用」→ 记下 AgentId、Secret，再回「我的企业」记企业 ID（CorpID）；「通讯录」→「组织架构」里看成员账号（发消息靠它指定收件人）；「我的企业」→「微信插件」扫码关注；最后填 <code>WECOM_CORP_ID</code>、<code>WECOM_AGENT_ID</code>、<code>WECOM_SECRET</code>（Secret）、<code>WECOM_TO_USER</code> 四个变量。前几步都通，最后卡在可信 IP，所以现在代码里这个通道还留着，但基本用不上。</p>
+<h3 id="部署"><a href="#部署" class="headerlink" title="部署"></a>部署</h3><p>控制台在线部署，大概 8 步：</p>
+<ol>
+<li>建一个 KV 命名空间（<code>Storage &amp; Databases</code> → <code>Workers KV</code> → Create a KV namespace）；</li>
+<li>建一个 D1 数据库（<code>Storage &amp; Databases</code> → <code>D1 SQLite Database</code> → Create Database）；</li>
+<li>建一个 Worker；</li>
+<li>在 Worker 的 <code>Settings → Bindings</code> 里绑 <code>KV</code> 和 <code>DB</code>（变量名必须一字不差）；</li>
+<li>在 <code>Variables and Secrets</code> 里加 <code>API_TOKEN</code>（类型选 Secret，值填自己定的密码）和各通道的变量；</li>
+<li>在 <code>Trigger Events → Cron Triggers</code> 里加 <code>*/10 * * * *</code>（不配这个就不会自动提醒）；</li>
+<li>把 <code>index.js</code> 整段粘贴进在线编辑器，部署；</li>
+<li>打开页面输入令牌，顺手把静默阈值和留言按自己情况改掉，点一次打卡，点一遍测试推送，确认微信/邮箱能收到。</li>
+</ol>
+<p>习惯命令行的也可以用 wrangler：<code>wrangler.example.jsonc</code> 改个名、填上真实 ID，<code>npx wrangler deploy</code> 就完事。<br>如果需要自己的域名，还需要再Worker中绑定子域名。</p>
+<h3 id="用之前想清楚的两件事"><a href="#用之前想清楚的两件事" class="headerlink" title="用之前想清楚的两件事"></a>用之前想清楚的两件事</h3><p><strong>一是留言怎么写。</strong> 这段话会在第 3 级被原样发给亲友，所以别写得太吓人，也别写需要密码才能看的内容（系统不做加密）。我写的是：「姐，看到这条消息别慌，多半是我手机丢了或者没电，几天没顾上打卡。麻烦帮我去家里看一眼，顺便喂一下猫。书桌抽屉里有份小清单，密码问妈。等我回来请你吃饭。」</p>
+<p><strong>二是别只靠它。</strong> 它是「兜底」，不是保险。平时该跟家人保持联系还是得保持联系；阈值也别设得太长，7 天已经挺久了，真要出事，早一天知道和晚一天知道差别很大。</p>
+<h3 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h3><p>做这个东西前后改了几天，从 KV 换到 D1、从裸奔接口到加安全头、从单通道到分级的通道勾选等等，前前后后折腾了不少，但想想它可能在某一天替我发出那条消息，就觉得挺值的。</p>
+<p>当然，最好的结果是——<strong>它永远都不用真的发出去</strong>。</p>
+<p>GitHub 的仓库地址：<a href="https://github.com/qiaoba112/perimeter" target="_blank" rel="noopener">https://github.com/qiaoba112/perimeter</a>。如果你也想要一份，或者想自己改改（加通道、改界面、换存储），这套东西就是单文件 + 一个配置模板 + 一份说明文档，照着 README 部署就行。</p>
+
+            <!--[if lt IE 9]><script>document.createElement('audio');</script><![endif]-->
+            <audio id="audio" loop="1" preload="none" controls="controls" data-autoplay="false">
+                <source type="audio/mpeg" src="">
+            </audio>
+            
+                <ul id="audio-list" style="display:none">
+                    
+                        
+                            <li title='0' data-url='https://xuchunlei.top/music/1.mp3'></li>
+                        
+                    
+                        
+                            <li title='1' data-url='https://xuchunlei.top/music/2.mp3'></li>
+                        
+                    
+                        
+                            <li title='2' data-url='https://xuchunlei.top/music/3.mp3'></li>
+                        
+                    
+                        
+                            <li title='3' data-url='https://xuchunlei.top/music/4.mp3'></li>
+                        
+                    
+                        
+                            <li title='4' data-url='https://xuchunlei.top/music/5.mp3'></li>
+                        
+                    
+                </ul>
+            
+        </div>
+        
+    <div id='gitalk-container' class="comment link"
+        data-ae='true'
+        data-ci='011b4badf2abf20b1741'
+        data-cs='74e6beba54851d88788bd796d72e6a1399d11980'
+        data-r='xuchlei.github.io'
+        data-o='xuchlei'
+        data-a='xuchlei'
+        data-d='false'
+    >查看评论</div>
+
+
+    </div>
+    
+</div>
+
+
+    </div>
+    <a class="to-top"><img title="回到顶部" src="/img/Nyannko_Top.png"></a>
+</div>
+<div style="position: fixed; z-index: -1; left: -25px; bottom: -10px; display: block; user-select: none; transform: scale(0.5);">
+    <img src="/img/Toru_gif.gif">
+</div>
+<div id="footer">
+本站总访问量<span id="busuanzi_value_site_pv"></span>次&nbsp&nbsp
+本站访客数<span id="busuanzi_value_site_uv"></span>人次
+</div>
+
+<canvas id="canvas"></canvas>
+<script src="../../../../js/createjs.min.js"></script>
+<script src="../../../../js/particlejs.min.js" charset="UTF-8"></script>
+<script src="../../../../js/mouseparticle.js" charset="UTF-8"></script>
+</body>
+</html>
